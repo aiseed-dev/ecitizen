@@ -70,6 +70,11 @@ REDIRECTS = """\
 /Population/Young2015* /Population/Young2020/ 301
 /population/Aging2015* /Population/Aging2020/ 301
 /population/Young2015* /Population/Young2020/ 301
+# The map search is not carried over (no Google Maps), nor the short page at /Lc
+/Lg* /Lc/Mame/ 301
+/lg* /Lc/Mame/ 301
+/Lc /Lc/Mame/ 301
+/Lc/ /Lc/Mame/ 301
 # 旧サイトの RedirectToActionPermanent (市町村合併)
 /Population/City/03305 /Population/City/03216 301
 /Population/City/04423 /Population/City/04216 301
