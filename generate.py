@@ -38,6 +38,7 @@ DATA_PYRAMID = ROOT / "data" / "population" / "pyramid" / "city"
 DATA_PREF_PYRAMID = ROOT / "data" / "population" / "pyramid" / "pref"
 DATA_COUNTRY_PYRAMID = ROOT / "data" / "population" / "pyramid" / "country"
 DATA_RANKINGS = ROOT / "data" / "rankings"
+STATDB_WEB = ROOT / "statdb_app" / "build" / "web" / "index.html"
 
 # city ページ指数表の行定義 (pct=True は f1 書式)
 INDEX_ROWS = [
@@ -75,6 +76,11 @@ REDIRECTS = """\
 /lg* /Lc/Mame/ 301
 /Lc /Lc/Mame/ 301
 /Lc/ /Lc/Mame/ 301
+# The migration pages showed only zeros on the old site, and are not carried over
+/Population/Migration* /Population/ 301
+/Population/YoungMigration* /Population/ 301
+/Population/Population2015Pre* /Population/Population2015/popu/ 301
+/fertility-rate-and-gdp* /gdp/fertility-rate-and-gdp/ 301
 # 旧サイトの RedirectToActionPermanent (市町村合併)
 /Population/City/03305 /Population/City/03216 301
 /Population/City/04423 /Population/City/04216 301
@@ -122,6 +128,8 @@ def load_config(path: Path) -> dict:
                 "adsense_slot_banner": "", "adsense_slot_rect": ""}
     if path.exists():
         defaults.update(json.loads(path.read_text(encoding="utf-8")))
+    # The menu and the home page link to the explorer only when it is built
+    defaults["statdb"] = STATDB_WEB.exists()
     return defaults
 
 
@@ -433,7 +441,9 @@ def build_sitemap() -> None:
     urls = []
     for p in sorted(PUBLIC.rglob("index.html")):
         rel = p.parent.relative_to(PUBLIC).as_posix()
-        rel = "" if rel == "." else rel + "/"
+        # The old site, and the links in the pages, have no slash below these sections
+        bare = rel.count("/") and rel.split("/")[0] in ("Population", "Ssds", "Lc", "sac")
+        rel = "" if rel == "." else rel if bare else rel + "/"
         urls.append(f"  <url><loc>https://ecitizen.jp/{rel}</loc></url>")
     body = ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
@@ -560,7 +570,7 @@ def build_x12arima(ctx_common: dict, source: Path) -> None:
     media_refs = set()
     for slug, title in titles.items():
         body = (archive_dir / f"{slug}.html").read_text(encoding="utf-8")
-        media_refs.update(re.findall(r'src="(/(?:media|images)/[^"]+)"', body))
+        media_refs.update(re.findall(r'(?:src|href)="(/(?:media|images)/[^"]+)"', body))
         html = env.get_template("x12arima/archive_page.html").render(
             dict(ctx, body=body, page_title=f"{title} (アーカイブ)"))
         write_text(f"x-12-arima/archive/{slug}/index.html", html)
@@ -654,8 +664,8 @@ def copy_statdb_data() -> None:
 
     どちらも無ければスキップ (未ビルドの開発環境でもサイト生成可能にするため)。
     """
-    web_build = ROOT / "statdb_app" / "build" / "web"
-    if (web_build / "index.html").exists():
+    web_build = STATDB_WEB.parent
+    if STATDB_WEB.exists():
         # .last_build_id 等の隠しファイルは配信不要 (cf-publish もアップロード
         # しない仕様のため、コピーするとファイル数の集計がズレる)
         shutil.copytree(web_build, PUBLIC / "Statdb", dirs_exist_ok=True,
@@ -777,14 +787,18 @@ def main() -> None:
     # Statdb: 旧 StatsData/StatsMeta は e-Stat の統計表表示画面へ (D6 推奨案)。
     # それ以外の /Statdb/* は SPA フォールバック (実ファイルがあればそちらが優先
     # されるのが Cloudflare Pages の仕様のため、/Statdb/data/* はこの影響を受けない)
-    statdb_redirects = ""
+    # Without the explorer, its other addresses go to the table search of e-Stat.
+    statdb_redirects = (
+        "/Statdb/StatsData/* https://www.e-stat.go.jp/dbview?sid=:splat 302\n"
+        "/Statdb/StatsMeta/* https://www.e-stat.go.jp/dbview?sid=:splat 302\n"
+    )
     if (PUBLIC / "Statdb" / "index.html").exists():
-        statdb_redirects = (
-            "/Statdb/StatsData/* https://www.e-stat.go.jp/dbview?sid=:splat 302\n"
-            "/Statdb/StatsMeta/* https://www.e-stat.go.jp/dbview?sid=:splat 302\n"
+        statdb_redirects += (
             "/Statdb/* /Statdb/index.html 200\n"
             "/statdb/* /Statdb/index.html 200\n"
         )
+    else:
+        statdb_redirects += "/Statdb* https://www.e-stat.go.jp/stat-search/database 302\n"
     build_sitemap()
     write_text("_redirects", REDIRECTS + population2015_redirects + statdb_redirects)
     write_text("_headers", HEADERS)

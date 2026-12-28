@@ -6,13 +6,14 @@
                 <li><a href="/Population/">人口を可視化してみました</a></li>
                 <li><a href="/Population/Ranking">2050年市町村推計人口ランキング</a></li>
                 <li><a href="/Population/Population2015">2015年市町村人口ランキング</a></li>
-                <li><a href="/Population/YoungMigration">若年女性の人口移動状況</a></li>
             </ul>
         </li>
         <li class="dropdown{{ ' active' if nav_active in ('statdb', 'ssds', 'sac') }}">
-            <a href="/Statdb/">統計APIエクスプローラ<span class="caret"></span></a>
+            <a href="/Ssds">都道府県の統計<span class="caret"></span></a>
             <ul class="dropdown-menu">
+{% if config.statdb %}
                 <li><a href="/Statdb/">統計APIエクスプローラ</a></li>
+{% endif %}
                 <li><a href="/Ssds">都道府県ランキング</a></li>
                 <li><a href="/sac">市区町村コード表</a></li>
             </ul>
