@@ -45,4 +45,4 @@
       不詳補完値に揃えた。福島県浜通りの13市町村にも2020年と2025年を追加 (DATA_CONTRACT §2.1)
 - [x] データのダウンロードを xlsx に変更 (2026-12-29。officework で作る。DATA_CONTRACT §3.4.1)
 - [x] Phase 5 (残り): 本番切替 (2026-12-29 に DNS を deb2 に向けた。ページ、転送、広告を本番で確認)
-- [ ] AdSense の画面で、ecitizen.jp の自動広告をオフにする (DESIGN.md K6。2026-12-29 の時点では画面の下に出る)
+- [x] AdSense の画面で、ecitizen.jp の自動広告をオフにした (DESIGN.md K6。2026-12-29 に消えたことを確認)
