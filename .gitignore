@@ -6,7 +6,7 @@ __pycache__/
 data/population/
 data/rankings/
 data/statdb/
-data/cityinfo2015.json
+data/cityinfo*.json
 # 外部一次データのローカルキャッシュ (再ダウンロード可能。数MB〜数十MBあるため管理外)
 data/raw/
 

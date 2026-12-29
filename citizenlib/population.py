@@ -3,19 +3,22 @@
 入力: 旧リポジトリ App_Data/Population2015/City/pd{code}.json (国勢調査、1980-2015)
 出力: DATA_CONTRACT.md §2.1 の市町村モデル / §3.1 の CityData 系列
 
-2026-07-05: 2020年国勢調査(census最終列)と将来推計(projection全体)は、
+2026-07-05: 将来推計(projection全体)は、
 IPSS「日本の地域別将来推計人口(令和5(2023)年推計)」に切替 (citizenlib/ipss.py)。
-City/Pref が対象。Country (海外) は対象外で旧データ (2015年国勢調査 + 平成30年推計)
-のまま (DATA_CONTRACT §2.4)。
+2026-12-29: 日本の2020年と2025年は、令和7年国勢調査の不詳補完値 (citizenlib/census2025.py)。
+日本以外は Eurostat / ONS (DATA_CONTRACT §2.4)。
 """
 import json
 from pathlib import Path
 
 from . import masters
 
-CENSUS_YEARS = list(range(1980, 2025, 5))      # 9列 (1980..2020)。2020列は IPSS 実績値。City/Pref 用
-PROJECTION_YEARS = list(range(2020, 2055, 5))  # 7列 (2020..2050、IPSS 令和5年推計)。City/Pref 用
-COUNTRY_CENSUS_YEARS = list(range(1980, 2020, 5))  # 8列 (1980..2015)。Country は IPSS 対象外のため旧仕様のまま
+CENSUS_YEARS = list(range(1980, 2030, 5))      # 10列 (1980..2025)。City/Pref/JP 用
+PROJECTION_YEARS = list(range(2020, 2055, 5))  # 7列 (2020..2050、IPSS 令和5年推計)。City/Pref/JP 用
+# グラフとピラミッドに使う推計の年 (2030..2050)。2020年と2025年は国勢調査の結果を出す
+CHART_PROJECTION_YEARS = [y for y in PROJECTION_YEARS if y > CENSUS_YEARS[-1]]
+_SKIP = len(PROJECTION_YEARS) - len(CHART_PROJECTION_YEARS)
+COUNTRY_CENSUS_YEARS = list(range(1980, 2025, 5))  # 9列 (1980..2020)。日本以外の国用
 
 
 class SourceData:
@@ -153,32 +156,18 @@ def _index_of(rows: list, column: int, year: int, kind: str, include90_in_old: b
     }
 
 
-def _append_ipss_census(census: list, ipss_total: list) -> list:
-    """census (21行×8列, 1980-2015) に IPSS の2020年列 (実績値) を1列追加する。
-
-    census と ipss_total は共に Ages3 準拠の21行構成 (行の並びが一致)。
-    """
-    for row, ipss_row in zip(census, ipss_total):
-        row["population"] = list(row["population"]) + [ipss_row["population"][0]]
-    return census
-
-
-def build_city_model(source: SourceData, code: str, ipss) -> dict:
+def build_city_model(source: SourceData, code: str, ipss, census25) -> dict:
     """DATA_CONTRACT §2.1 の市町村モデルを構築する。
 
-    ipss: citizenlib.ipss.IpssData。2020年census列と将来推計全体の一次ソース。
+    ipss: citizenlib.ipss.IpssData (将来推計)。
+    census25: citizenlib.census2025.Census2025 (census の2020年と2025年の列)。
     """
     ipss_city = ipss.city(code)
-    fukushima = ipss_city is None  # IPSS未推計 = 福島県浜通り13市町村 (2020年の実績値も IPSS の表に無い)
-    census = source.load_pd(code)
-    projection = []
-    years = CENSUS_YEARS[:-1]  # 8列 (1980-2015)。fukushima 以外は末尾に2020を追加
-    if not fukushima:
-        census = _append_ipss_census(census, ipss_city["total"])
-        projection = ipss_city["total"]
-        years = CENSUS_YEARS
+    fukushima = ipss_city is None  # IPSS未推計 = 福島県浜通り13市町村
+    census = census25.append(source.load_pd(code), code, "total")
+    projection = [] if fukushima else ipss_city["total"]
 
-    index = [_index_of(census, c, y, "census", True) for c, y in enumerate(years)]
+    index = [_index_of(census, c, y, "census", True) for c, y in enumerate(CENSUS_YEARS)]
     if projection:
         index += [_index_of(projection, c, y, "projection", True)
                   for c, y in enumerate(PROJECTION_YEARS)]
@@ -212,9 +201,8 @@ def stacked_series(model: dict) -> list:
         # 旧 HukushimaCityData (福島県浜通り13市町村専用の分岐。将来推計なし)。
         # 注意: 旧実装は name=pds[r] / data=pds[r+1] という1行ずれのバグがあった
         # (年齢不詳が2系列出る)。ここでは修正済み。
-        # 無い年は 0 ではなく None (JSON では null)。その数は「非fukushimaと同じ15点(CENSUS_YEARS+PROJECTION_YEARS[1:])」に
-        # 揃うように、census の不足分(9-n_cols)も含める (2020年の列も IPSS から取るため)。
-        pad = (len(CENSUS_YEARS) - n_cols) + (len(PROJECTION_YEARS) - 1)
+        # 推計の年は 0 ではなく None (JSON では null) で、ほかの市町村と同じ15点に揃える。
+        pad = len(CHART_PROJECTION_YEARS)
         for r in range(19):
             out.append({"name": pds[r + 1]["series"],
                         "data": pds[r + 1]["population"][:n_cols] + [None] * pad})
@@ -225,14 +213,14 @@ def stacked_series(model: dict) -> list:
         pps = pps[1:]  # 年齢不詳行(常にゼロ)を落として90歳以上以降に揃える
     for r in range(19):
         out.append({"name": pds[r + 1]["series"],
-                    "data": pds[r + 1]["population"][:n_cols] + pps[r]["population"][1:]})
+                    "data": pds[r + 1]["population"][:n_cols] + pps[r]["population"][_SKIP:]})
     return out
 
 
-def build_pref_model(source: SourceData, pref: str, ipss) -> dict:
+def build_pref_model(source: SourceData, pref: str, ipss, census25) -> dict:
     """DATA_CONTRACT §2.3 の都道府県モデルを構築する。都道府県は必ず IPSS 推計がある。"""
     ipss_pref = ipss.prefecture(pref)
-    census = _append_ipss_census(source.load_pref_pd(pref), ipss_pref["total"])
+    census = census25.append(source.load_pref_pd(pref), pref, "total")
     projection = ipss_pref["total"]
     assert len(census) == 21 and len(projection) == 21, pref
 
@@ -248,11 +236,11 @@ def build_pref_model(source: SourceData, pref: str, ipss) -> dict:
     }
 
 
-def build_country_model(source: SourceData, code: str, ipss=None) -> dict:
+def build_country_model(source: SourceData, code: str, ipss, census25) -> dict:
     """DATA_CONTRACT §2.4 の国モデルを構築する。
 
     日本 (kaikyu=90、2026-07-06 IPSS令和5年推計へ更新): City/Pref と同一構成。
-    census 21行×9列(1980-2020、Ages3。2020列は47都道府県合算の実績値) +
+    census 21行×10列(1980-2025、Ages3) +
     projection 21行×7列(2020-2050、IPSS令和5年推計の都道府県合算)。
     日本以外 (kaikyu=85、2026-07-05 Eurostat/ONS へ切替): census 20行×9列
     (1980-2020、Ages2、Eurostat demo_pjangroup) + projection 20行×6列
@@ -264,7 +252,7 @@ def build_country_model(source: SourceData, code: str, ipss=None) -> dict:
     is_jp = code == "JP"
     if is_jp:
         ipss_jp = ipss.japan()
-        census = _append_ipss_census(source.load_country_ed(code), ipss_jp["total"])
+        census = census25.append(source.load_country_ed(code), code, "total")
         projection = ipss_jp["total"]
         assert len(census) == 21 and len(projection) == 21, code
         census_years = CENSUS_YEARS
@@ -275,7 +263,7 @@ def build_country_model(source: SourceData, code: str, ipss=None) -> dict:
                      else eurostat.load_projection_eurostat(eurostat.GEO_CODES.get(code, code)))
         assert len(census) == 20 and len(census[0]["population"]) == 9, code
         assert len(projection) == 20 and len(projection[0]["population"]) == 6, code
-        census_years = CENSUS_YEARS  # City/Pref と同じ 1980-2020 (9点)
+        census_years = COUNTRY_CENSUS_YEARS
         proj_years = eurostat.COUNTRY_PROJECTION_YEARS
 
     index = [_index_of(census, c, y, "census", is_jp) for c, y in enumerate(census_years)]
@@ -296,8 +284,8 @@ def _census_gaps(census: list) -> dict:
     """Eurostat の census で、年齢別が無い年と、80歳以上がまとめてある年 (ページの注記用)。"""
     rows = {r["series"]: r["population"] for r in census}
     return {
-        "no_age_years": [y for c, y in enumerate(CENSUS_YEARS) if rows["85歳以上"][c] is None],
-        "age80_years": [y for c, y in enumerate(CENSUS_YEARS)
+        "no_age_years": [y for c, y in enumerate(COUNTRY_CENSUS_YEARS) if rows["85歳以上"][c] is None],
+        "age80_years": [y for c, y in enumerate(COUNTRY_CENSUS_YEARS)
                         if rows["80～84歳"][c] is None and rows["85歳以上"][c] is not None],
     }
 
@@ -329,28 +317,24 @@ def countrydata_series(model: dict) -> list:
     return out
 
 
-PYRAMID_CENSUS_YEARS = [(y, c) for c, y in enumerate(CENSUS_YEARS)]  # 9件 (1980..2020)
-PYRAMID_PROJECTION_YEARS = [(y, c) for c, y in enumerate(PROJECTION_YEARS) if y > 2020]  # 6件 (2025..2050)
+PYRAMID_CENSUS_YEARS = [(y, c) for c, y in enumerate(CENSUS_YEARS)]  # 10件 (1980..2025)
+PYRAMID_PROJECTION_YEARS = [(y, c) for c, y in enumerate(PROJECTION_YEARS)
+                            if y in CHART_PROJECTION_YEARS]  # 5件 (2030..2050)
 
 
-def build_city_pyramid_model(source: SourceData, code: str, ipss) -> dict:
+def build_city_pyramid_model(source: SourceData, code: str, ipss, census25) -> dict:
     """DATA_CONTRACT §2.5 の人口ピラミッドモデル (男女別) を構築する。"""
     ipss_city = ipss.city(code)
     fukushima = ipss_city is None
 
-    census_m = source.load_city_gender_pd("M", code)
-    census_f = source.load_city_gender_pd("F", code)
-    if not fukushima:
-        census_m = _append_ipss_census(census_m, ipss_city["male"])
-        census_f = _append_ipss_census(census_f, ipss_city["female"])
+    census_m = census25.append(source.load_city_gender_pd("M", code), code, "male")
+    census_f = census25.append(source.load_city_gender_pd("F", code), code, "female")
     projection_m = ipss_city["male"] if ipss_city else []
     projection_f = ipss_city["female"] if ipss_city else []
 
-    census_years = PYRAMID_CENSUS_YEARS[:-1] if fukushima else PYRAMID_CENSUS_YEARS
-
     years = []
     max_value = 0
-    for year, col in census_years:
+    for year, col in PYRAMID_CENSUS_YEARS:
         male = [r["population"][col] for r in census_m[1:20]]
         female = [r["population"][col] for r in census_f[1:20]]
         years.append({"year": year, "kind": "census", "male": male, "female": female})
@@ -368,7 +352,7 @@ def build_city_pyramid_model(source: SourceData, code: str, ipss) -> dict:
         "max_value": max_value,
         "years": years,
         # 生表示用の全列データ (テーブルは "years" の年別スライスではなく
-        # こちらをそのまま描画する。census 21行×9列(fukushimaは8列)、
+        # こちらをそのまま描画する。census 21行×10列、
         # projection 21行×7列 or (fukushima 時) [])
         "census_m": census_m,
         "census_f": census_f,
@@ -377,14 +361,14 @@ def build_city_pyramid_model(source: SourceData, code: str, ipss) -> dict:
     }
 
 
-def build_pref_pyramid_model(source: SourceData, pref: str, ipss) -> dict:
+def build_pref_pyramid_model(source: SourceData, pref: str, ipss, census25) -> dict:
     """DATA_CONTRACT §2.5 相当の都道府県版人口ピラミッドモデル。
 
     都道府県は市町村と異なり将来推計が必ずある (fukushima 相当の欠損なし)。
     """
     ipss_pref = ipss.prefecture(pref)
-    census_m = _append_ipss_census(source.load_pref_gender_pd("M", pref), ipss_pref["male"])
-    census_f = _append_ipss_census(source.load_pref_gender_pd("F", pref), ipss_pref["female"])
+    census_m = census25.append(source.load_pref_gender_pd("M", pref), pref, "male")
+    census_f = census25.append(source.load_pref_gender_pd("F", pref), pref, "female")
     projection_m = ipss_pref["male"]
     projection_f = ipss_pref["female"]
 
@@ -412,13 +396,13 @@ def build_pref_pyramid_model(source: SourceData, pref: str, ipss) -> dict:
     }
 
 
-def build_country_pyramid_model(source: SourceData, code: str, ipss=None) -> dict:
+def build_country_pyramid_model(source: SourceData, code: str, ipss, census25) -> dict:
     """DATA_CONTRACT §2.5 相当の国版人口ピラミッドモデル。
 
     JP (2026-07-06 IPSS令和5年推計へ更新): PrefPyramid と同一構成。
-    census は旧 CountryM/F の1980-2015に IPSS 47都道府県合算の2020年実績列を
-    追加した21行×9列、projection は IPSS 合算の21行×7列(2020-2050)。
-    census最終年とprojection先頭年が重複(2020年)するため1点スキップ。
+    census は旧 CountryM/F の1980-2015に令和7年国勢調査の2020年と2025年の列を
+    追加した21行×10列、projection は IPSS 合算の21行×7列(2020-2050)。
+    図は2025年までが census、2030年からが projection。
     非JP: census 20行(Ages2、90歳以上を含まない18区分)×9列(1980-2020、
     Eurostat)、projection 20行×6列(2025-2050、Eurostat/ONS)。census年は
     90歳以上に対応するデータがないため0で埋めて19区分に揃える
@@ -430,14 +414,12 @@ def build_country_pyramid_model(source: SourceData, code: str, ipss=None) -> dic
     is_jp = code == "JP"
     if is_jp:
         ipss_jp = ipss.japan()
-        census_m = _append_ipss_census(source.load_country_gender_ed("M", code),
-                                       ipss_jp["male"])
-        census_f = _append_ipss_census(source.load_country_gender_ed("F", code),
-                                       ipss_jp["female"])
+        census_m = census25.append(source.load_country_gender_ed("M", code), code, "male")
+        census_f = census25.append(source.load_country_gender_ed("F", code), code, "female")
         projection_m = ipss_jp["male"]
         projection_f = ipss_jp["female"]
         census_years = list(enumerate(CENSUS_YEARS))
-        proj_year_cols = [(c, y) for c, y in enumerate(PROJECTION_YEARS) if y > 2020]
+        proj_year_cols = [(c, y) for y, c in PYRAMID_PROJECTION_YEARS]
     else:
         geo = eurostat.GEO_CODES.get(code, code)
         census_m = eurostat.load_census(geo, "M")
@@ -446,7 +428,7 @@ def build_country_pyramid_model(source: SourceData, code: str, ipss=None) -> dic
                         else eurostat.load_projection_eurostat(geo, "M"))
         projection_f = (eurostat.load_projection_uk("F") if code == "UK"
                         else eurostat.load_projection_eurostat(geo, "F"))
-        census_years = list(enumerate(CENSUS_YEARS))
+        census_years = list(enumerate(COUNTRY_CENSUS_YEARS))
         proj_year_cols = list(enumerate(eurostat.COUNTRY_PROJECTION_YEARS))
 
     n_age_rows = len(census_m) - 2  # 総数・年齢不詳を除く実年齢区分数 (JP=19, 非JP=18)

@@ -7,9 +7,7 @@ usage:
   python generate.py --limit 20              # 先頭 N 件のみ (開発用)
 """
 import argparse
-import csv
 import datetime
-import io
 import json
 import re
 import shutil
@@ -26,9 +24,10 @@ from citizenlib.charts import (
 from citizenlib.eurostat import COUNTRY_PROJECTION_YEARS as EUROSTAT_PROJECTION_YEARS
 from citizenlib.filters import FILTERS, f1
 from citizenlib.population import (
-    CENSUS_YEARS, PROJECTION_YEARS, age4_series, countrydata_series,
-    stacked_series,
+    CENSUS_YEARS, CHART_PROJECTION_YEARS, COUNTRY_CENSUS_YEARS, PROJECTION_YEARS, age4_series,
+    countrydata_series, stacked_series,
 )
+from citizenlib.xlsx import write_tables
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_SOURCE = ROOT / "data" / "legacy"
@@ -68,11 +67,11 @@ REDIRECTS = """\
 /Living/CpiJapan* /Living/Cpi/ 301
 /Living/CpiTokyoKubu* /Living/Cpi/ 301
 /Living/CpiForSelectedAreas* /Living/Cpi/ 301
-# 旧 Aging2015/Young2015 (e-Stat直叩き) は2020年版へ
-/Population/Aging2015* /Population/Aging2020/ 301
-/Population/Young2015* /Population/Young2020/ 301
-/population/Aging2015* /Population/Aging2020/ 301
-/population/Young2015* /Population/Young2020/ 301
+# 旧 Aging2015/Young2015 (e-Stat直叩き) は2025年版へ
+/Population/Aging2015* /Population/Aging2025/ 301
+/Population/Young2015* /Population/Young2025/ 301
+/population/Aging2015* /Population/Aging2025/ 301
+/population/Young2015* /Population/Young2025/ 301
 # The short pages at /Lg and /Lc are not carried over
 /Lg /Lg/Map 301
 /Lg/ /Lg/Map 301
@@ -173,26 +172,33 @@ def _init_worker(config: dict, build_year: int, cityinfo: dict) -> None:
     }
 
 
-def population_csv(model: dict, census_years: list, proj_years: list) -> str:
-    """ページの2つの表 (実績と将来推計) を1つの CSV にする。旧サイトの xls の代わり。"""
-    buf = io.StringIO()
-    w = csv.writer(buf)
-    blank = lambda v: "" if v is None else v  # noqa: E731
+def population_xlsx(model: dict, census_years: list, proj_years: list) -> None:
+    """ページの2つの表 (実績と将来推計) を xlsx にする。旧サイトの xls の代わり。"""
+    japan = model.get("is_jp", True)  # 市町村と都道府県のモデルには無い
+    if japan:
+        notes = ("出典: 国勢調査 (総務省) を加工。2020年と2025年は不詳補完値",
+                 "出典: 日本の地域別将来推計人口 (令和5(2023)年推計) (国立社会保障・人口問題研究所) を加工")
+    else:
+        notes = ("出典: Eurostat「Population on 1 January」(demo_pjangroup) を加工",
+                 "出典: ONS「National population projections: 2024-based」を加工" if model["code"] == "UK"
+                 else "出典: Eurostat「EUROPOP2023」(基準シナリオ) を加工")
     n = len(census_years)
-    for title, rows, years, index in (
-            ("人口", model["census"], census_years, model["index"][:n]),
-            ("将来推計人口", model["projection"], proj_years, model["index"][n:])):
+    tables = []
+    for sheet, caption, rows, years, index, note in (
+            ("実績", "人口の推移", model["census"], census_years, model["index"][:n], notes[0]),
+            ("将来推計", "将来推計人口", model["projection"], proj_years, model["index"][n:], notes[1])):
         if not rows:
             continue
-        w.writerow([f"{model.get('pref_name', '')}{model['name']} {title}"]
-                   + [f"{y}年" for y in years])
-        for r in rows:
-            w.writerow([r["series"]] + [blank(v) for v in r["population"]])
+        lines = [(r["series"], r["population"], False) for r in rows]
         for row in INDEX_ROWS:
-            w.writerow([row["label"]] + [f1(e[row["key"]]) if row["pct"] and e[row["key"]] is not None
-                                         else blank(e[row["key"]]) for e in index])
-        w.writerow([])
-    return "\ufeff" + buf.getvalue()  # Excel が文字コードを見分けるための BOM
+            values = [e[row["key"]] for e in index]
+            if row["pct"]:  # ページと同じ丸め方
+                values = [None if v is None else float(f1(v)) for v in values]
+            lines.append((row["label"], values, row["pct"]))
+        assert all(len(v) == len(years) for _, v, _ in lines), model["code"]
+        tables.append({"sheet": sheet, "caption": caption, "years": years, "rows": lines, "note": note})
+    write_tables(PUBLIC / "Population" / "Xlsx" / f"{model['code']}.xlsx",
+                 model.get("pref_name", "") + model["name"], tables)
 
 
 def drop_empty_years(series: list, years: list) -> tuple:
@@ -210,21 +216,20 @@ def _build_city(code: str) -> str:
     series = stacked_series(model)
     write_text(f"Population/CityData/{code}.json", compact_json(series))
 
-    census_years = CENSUS_YEARS[:-1] if model["fukushima"] else CENSUS_YEARS
-    # グラフは fukushima でも常に15点 (CENSUS_YEARS+PROJECTION_YEARS[1:]) に揃える。
+    # グラフは fukushima でも常に15点に揃える。
     # stacked_series 側も None で同じ数にしている (citizenlib/population.py 参照)
-    chart_years = CENSUS_YEARS + PROJECTION_YEARS[1:]
+    chart_years = CENSUS_YEARS + CHART_PROJECTION_YEARS
 
     ctx = dict(_ctx_common)
     ctx.update({
         "m": model,
-        "census_years": census_years,
+        "census_years": CENSUS_YEARS,
         "page_title": f"{model['pref_name']}{model['name']} - 市町村別の5歳年齢階級別人口の推移",
         "chart_svg": city_stack_svg(model["name"], series, chart_years),
         "pref_cities": masters.cities_of_pref(model["pref"]),
         "info": ctx["_cityinfo"].get(code),
     })
-    write_text(f"Population/Csv/{code}.csv", population_csv(model, census_years, PROJECTION_YEARS))
+    population_xlsx(model, CENSUS_YEARS, PROJECTION_YEARS)
     html = _env.get_template("population/city.html").render(ctx)
     write_text(f"Population/City/{code}/index.html", html)
 
@@ -237,7 +242,7 @@ def _build_city(code: str) -> str:
         "m": model,
         "pyramid": pyramid,
         "svgs": svgs,
-        "census_years": census_years,
+        "census_years": CENSUS_YEARS,
         "page_title": f"{model['pref_name']}{model['name']} - 市町村別の男女別5歳年齢階級別人口 人口ピラミッド",
         "pref_cities": masters.cities_of_pref(model["pref"]),
     })
@@ -250,15 +255,16 @@ def _build_pref(pref: str) -> str:
     model = json.loads((DATA_PREF / f"{pref}.json").read_text(encoding="utf-8"))
     series = stacked_series(model)
     write_text(f"Population/PrefData/{pref}.json", compact_json(series))
-    chart_years = CENSUS_YEARS + PROJECTION_YEARS[1:]
+    chart_years = CENSUS_YEARS + CHART_PROJECTION_YEARS
 
     ctx = dict(_ctx_common)
     ctx.update({
         "m": model,
+        "census_years": CENSUS_YEARS,
         "page_title": f"{model['name']} - 都道府県別の5歳年齢階級別人口の推移",
         "chart_svg": city_stack_svg(model["name"], series, chart_years),
     })
-    write_text(f"Population/Csv/{pref}.csv", population_csv(model, CENSUS_YEARS, PROJECTION_YEARS))
+    population_xlsx(model, CENSUS_YEARS, PROJECTION_YEARS)
     html = _env.get_template("population/prefecture.html").render(ctx)
     write_text(f"Population/Prefecture/{pref}/index.html", html)
 
@@ -271,6 +277,7 @@ def _build_pref(pref: str) -> str:
         "m": model,
         "pyramid": pyramid,
         "svgs": svgs,
+        "census_years": CENSUS_YEARS,
         "page_title": f"{model['name']} - 都道府県別の男女別5歳年齢階級別人口 人口ピラミッド",
     })
     html = _env.get_template("population/pref_pyramid.html").render(ctx)
@@ -285,21 +292,20 @@ def _build_country(code: str) -> str:
 
     if model["is_jp"]:
         # 2026-07-06: JP も IPSS 令和5年推計 (47都道府県合算) へ更新。
-        # City/Pref と同じく census 最終年(2020)と projection 開始年(2020)が
-        # 重複するため [1:] で1点飛ばす。
+        # City/Pref と同じく、グラフは2025年までが census、2030年からが projection。
         census_years = CENSUS_YEARS
         proj_years = PROJECTION_YEARS
         source_note = SOURCE_NOTE_IPSS
-        chart_years = census_years + proj_years[1:]
+        chart_years = CENSUS_YEARS + CHART_PROJECTION_YEARS
     else:
-        # Eurostat(EUROPOP2023)/ONS(UKのみ) へ切替。census は City/Pref と同じ1980-2020だが、
+        # Eurostat(EUROPOP2023)/ONS(UKのみ) へ切替。census は1980-2020で、
         # census 最終年(2020)と projection 開始年(2025)は重複しないため丸ごと連結する。
-        census_years = CENSUS_YEARS
+        census_years = COUNTRY_CENSUS_YEARS
         proj_years = EUROSTAT_PROJECTION_YEARS
         source_note = SOURCE_NOTE_EUROSTAT
         chart_years = census_years + proj_years
 
-    write_text(f"Population/Csv/{code}.csv", population_csv(model, census_years, proj_years))
+    population_xlsx(model, census_years, proj_years)
     if not model["is_jp"]:
         series, chart_years = drop_empty_years(series, chart_years)
 
@@ -314,10 +320,6 @@ def _build_country(code: str) -> str:
     html = _env.get_template("population/country.html").render(ctx)
     write_text(f"Population/Country/{code}/index.html", html)
 
-    # 人口ピラミッド用の推計年 (JP は census 最終年と重複する2020年を除く6点、
-    # 非JP は重複がないため6点そのまま。country.html 用の proj_years とは別物)
-    pyramid_proj_years = proj_years[1:] if model["is_jp"] else proj_years
-
     pyramid = json.loads((DATA_COUNTRY_PYRAMID / f"{code}.json").read_text(encoding="utf-8"))
     svgs = [(y["year"], y["kind"],
              city_pyramid_svg(model["name"], y["year"], y["male"], y["female"], pyramid["max_value"]))
@@ -328,7 +330,7 @@ def _build_country(code: str) -> str:
         "pyramid": pyramid,
         "svgs": svgs,
         "census_years": census_years,
-        "proj_years": pyramid_proj_years,
+        "proj_years": proj_years,
         # 2020年の年齢別が無い国 (イギリス) は、実績のある最後の年
         "default_year": max(y["year"] for y in pyramid["years"] if y["kind"] == "census"),
         "page_title": f"{model['name']} - 各国の男女別5歳年齢階級別人口 人口ピラミッド",
@@ -385,37 +387,37 @@ def build_rankings(ctx_common: dict) -> None:
                   "2020年から2050年の30年間で75歳以上の人口が増加する市区町村のランキングを作成してみました。"))
     write_text("Population/CityOldOld2045/index.html", html)
 
-    # 2020年 高齢化率/年少人口割合ランキング (旧Aging2015/Young2015の後継)
-    for name, rel, h2, vlabel, rlabel, lead in (
-        ("aging2020", "Population/Aging2020",
-         "2020年市町村別高齢化率ランキング", "老年人口(65歳以上)", "高齢化率(%)",
-         "2020年国勢調査による市区町村別の高齢化率(65歳以上人口の割合)のランキングです。"
-         "市町村名をクリックすると年齢階級別人口の推移が表示されます。"),
-        ("young2020", "Population/Young2020",
-         "2020年市町村別年少人口割合ランキング", "年少人口(15歳未満)", "年少人口割合(%)",
-         "2020年国勢調査による市区町村別の年少人口(15歳未満)割合のランキングです。"
-         "市町村名をクリックすると年齢階級別人口の推移が表示されます。"),
-    ):
-        rows = json.loads((DATA_RANKINGS / f"{name}.json").read_text(encoding="utf-8"))
-        html = env.get_template("population/pct_ranking2020.html").render(dict(
-            ctx_common, rows=rows, page_h2=h2, page_lead=lead,
-            value_label=vlabel, rate_label=rlabel, page_title=h2))
-        write_text(f"{rel}/index.html", html)
+    # 高齢化率/年少人口割合ランキング (旧Aging2015/Young2015の後継)
+    for year in rankings.PCT_RANKING_YEARS:
+        for name, title, vlabel, rlabel, what in (
+            ("aging", "高齢化率", "老年人口(65歳以上)", "高齢化率(%)", "高齢化率(65歳以上人口の割合)"),
+            ("young", "年少人口割合", "年少人口(15歳未満)", "年少人口割合(%)", "年少人口(15歳未満)割合"),
+        ):
+            rows = json.loads((DATA_RANKINGS / f"{name}{year}.json").read_text(encoding="utf-8"))
+            h2 = f"{year}年市町村別{title}ランキング"
+            html = env.get_template("population/pct_ranking.html").render(dict(
+                ctx_common, rows=rows, year=year, page_h2=h2, page_title=h2,
+                page_lead=f"{year}年国勢調査による市区町村別の{what}のランキングです。"
+                          "市町村名をクリックすると年齢階級別人口の推移が表示されます。",
+                old_url=f"/Population/{name.capitalize()}2020/",
+                value_label=vlabel, rate_label=rlabel))
+            write_text(f"Population/{name.capitalize()}{year}/index.html", html)
 
-    # Population2015 ランキング (人口順/増減数順/増減率順/コード順 × 全国+47都道府県)
-    cityinfo = json.loads((ROOT / "data" / "cityinfo2015.json").read_text(encoding="utf-8"))
+    # 人口ランキング (人口順/増減数順/増減率順/コード順 × 全国+47都道府県)
     scopes = [None] + [p for p in masters.PREF_CODE]
-    for pref in scopes:
-        for order, (label, _) in rankings.POPULATION2015_ORDERS.items():
-            rows = rankings.build_population2015_ranking(cityinfo, order, pref)
-            title = "2015年市区町村別人口ランキング" + (f" - {masters.PREF_CODE[pref]}" if pref else "")
-            html = env.get_template("population/population2015.html").render(dict(
-                ctx_common, rows=rows, order=order, pref=pref,
-                orders={k: v[0] for k, v in rankings.POPULATION2015_ORDERS.items()},
-                page_title=title))
-            rel = f"Population/Population2015/{(pref + '/') if pref else ''}{order}/index.html"
-            write_text(rel, html)
-    print(f"Population2015ランキング {len(scopes) * len(rankings.POPULATION2015_ORDERS)} 件")
+    for year in rankings.POPULATION_YEARS:
+        cityinfo = json.loads((ROOT / "data" / f"cityinfo{year}.json").read_text(encoding="utf-8"))
+        for pref in scopes:
+            for order in rankings.POPULATION_ORDERS:
+                rows = rankings.build_population_ranking(cityinfo, year, order, pref)
+                title = f"{year}年市区町村別人口ランキング" + (f" - {masters.PREF_CODE[pref]}" if pref else "")
+                html = env.get_template("population/population_ranking.html").render(dict(
+                    ctx_common, rows=rows, year=year, order=order, pref=pref,
+                    orders={k: v[0] for k, v in rankings.POPULATION_ORDERS.items()},
+                    page_title=title))
+                rel = f"Population/Population{year}/{(pref + '/') if pref else ''}{order}/index.html"
+                write_text(rel, html)
+        print(f"{year}年人口ランキング {len(scopes) * len(rankings.POPULATION_ORDERS)} 件")
 
     # Census2010 (2010年国勢調査人口と2008年推計の比較。1ページ完結)
     census2010_rows = json.loads((DATA_RANKINGS / "census2010.json").read_text(encoding="utf-8"))
@@ -436,10 +438,10 @@ def build_home(ctx_common: dict) -> None:
     for code, note in (("JP", SOURCE_NOTE_IPSS), ("EU", SOURCE_NOTE_EUROSTAT)):
         model = json.loads((DATA_COUNTRY / f"{code}.json").read_text(encoding="utf-8"))
         if model["is_jp"]:
-            chart_years = CENSUS_YEARS + PROJECTION_YEARS[1:]
+            chart_years = CENSUS_YEARS + CHART_PROJECTION_YEARS
             title = "日本の年齢階級別人口の推移"
         else:
-            chart_years = CENSUS_YEARS + list(EUROSTAT_PROJECTION_YEARS)
+            chart_years = COUNTRY_CENSUS_YEARS + list(EUROSTAT_PROJECTION_YEARS)
             title = "EUの年齢階級別人口の推移"
         groups, chart_years = drop_empty_years(age4_series(model), chart_years)
         charts[code] = age4_stack_svg(title, groups, chart_years,
@@ -779,7 +781,7 @@ def main() -> None:
 
     config = load_config(args.config)
     cityinfo = {c["code"]: c for c in json.loads(
-        (ROOT / "data" / "cityinfo2015.json").read_text(encoding="utf-8"))}
+        (ROOT / "data" / "cityinfo2025.json").read_text(encoding="utf-8"))}
 
     codes = args.codes or list(masters.CITY_DIC)
     if args.limit:
@@ -848,10 +850,10 @@ def main() -> None:
         "config": config, "build_year": args.build_year,
         "prefs": masters.PREF_CODE,
     }, args.source)
-    population2015_redirects = "".join(
-        f"/Population/Population2015/{(p + '/') if p else ''} "
-        f"/Population/Population2015/{(p + '/') if p else ''}popu/ 301\n"
-        for p in [None] + list(masters.PREF_CODE)
+    population_redirects = "".join(
+        f"/Population/Population{y}/{(p + '/') if p else ''} "
+        f"/Population/Population{y}/{(p + '/') if p else ''}popu/ 301\n"
+        for y in rankings.POPULATION_YEARS for p in [None] + list(masters.PREF_CODE)
     )
     # Statdb: 旧 StatsData/StatsMeta は e-Stat の統計表表示画面へ (D6 推奨案)。
     # それ以外の /Statdb/* は SPA フォールバック (実ファイルがあればそちらが優先
@@ -869,7 +871,7 @@ def main() -> None:
     else:
         statdb_redirects += "/Statdb* https://www.e-stat.go.jp/stat-search/database 302\n"
     build_sitemap()
-    write_text("_redirects", REDIRECTS + population2015_redirects + statdb_redirects)
+    write_text("_redirects", REDIRECTS + population_redirects + statdb_redirects)
     write_text("_headers", HEADERS)
 
     # スモークチェック (DESIGN.md §10)

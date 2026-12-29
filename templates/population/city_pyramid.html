@@ -11,7 +11,7 @@
 </p>
 <div class="pyramid-viewer">
 {% for year, kind, svg in svgs %}
-    <figure class="pyramid-year chart"{{ '' if year == 2020 else ' hidden' }} data-year="{{ year }}">{{ svg | safe }}</figure>
+    <figure class="pyramid-year chart"{{ '' if year == 2025 else ' hidden' }} data-year="{{ year }}">{{ svg | safe }}</figure>
 {% endfor %}
 </div>
 <div id="selects">
@@ -19,7 +19,7 @@
     <input id="pervyear" value="&lt;" type="button"/>
     <select id="year">
 {% for year, kind, svg in svgs %}
-        <option value="{{ year }}"{{ ' selected' if year == 2020 }}>{{ year }}</option>
+        <option value="{{ year }}"{{ ' selected' if year == 2025 }}>{{ year }}</option>
 {% endfor %}
     </select>
     <input id="nextyear" value="&gt;" type="button"/>
@@ -61,7 +61,7 @@
         </tr>
 {% endfor %}
     </table></div>
-    <p>男女別年齢階級別等の人口の数字は、国勢調査(総務省)のデータを市町村合併を考慮して独自に集計したものです。境界変更については考慮していません。2020年は国勢調査による実績値です。</p>
+    <p>男女別年齢階級別等の人口の数字は、国勢調査(総務省)のデータを市町村合併を考慮して独自に集計したものです。境界変更については考慮していません。2020年と2025年は、令和7年国勢調査の「不詳補完値」(年齢がわからない人を各年齢に振り分けた数字)です。</p>
 </div>
 
 <div class="section">
@@ -107,7 +107,7 @@
         </tr>
 {% endfor %}
     </table></div>
-    <p>国立社会保障・人口問題研究所の<a href="https://www.ipss.go.jp/pp-shicyoson/j/shicyoson23/t-page.asp">『日本の地域別将来推計人口(令和5(2023)年推計)』</a>を使用しています。</p>
+    <p>国立社会保障・人口問題研究所の<a href="https://www.ipss.go.jp/pp-shicyoson/j/shicyoson23/t-page.asp">『日本の地域別将来推計人口(令和5(2023)年推計)』</a>を使用しています。2020年の国勢調査をもとにした推計です。</p>
 {% else %}
     <p>{{ m.name }}の将来推計人口は、市町村別には公表されていません。国立社会保障・人口問題研究所の推計は、福島県浜通り地域の13市町村を1つの地域としてまとめています。</p>
 {% endif %}

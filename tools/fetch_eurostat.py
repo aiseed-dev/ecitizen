@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from citizenlib.eurostat import COUNTRY_PROJECTION_YEARS, GEO_CODES  # noqa: E402
-from citizenlib.population import CENSUS_YEARS  # noqa: E402
+from citizenlib.population import COUNTRY_CENSUS_YEARS  # noqa: E402
 
 OUT_DIR = ROOT / "data" / "raw" / "eurostat"
 API_BASE = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data"
@@ -50,7 +50,7 @@ def fetch_census() -> None:
     """demo_pjangroup: 年ごとに32地域分(EU集計込み)×男女計/男/女を一括取得。"""
     geos = list(GEO_CODES.values())
     by_year = {}
-    for year in CENSUS_YEARS:
+    for year in COUNTRY_CENSUS_YEARS:
         body = _get("demo_pjangroup", {"format": "JSON", "lang": "EN", "time": year}, geos)
         by_year[year] = body
         print(f"census {year}年 取得完了")

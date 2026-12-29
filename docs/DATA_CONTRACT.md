@@ -70,15 +70,15 @@
   "pref": "01",
   "pref_name": "北海道",
   "fukushima": false,          // true なら将来推計なし (IPSS未推計。福島県浜通り13市町村)
-  "census": [                  // 国勢調査: 21 行 × 9 列 (1980..2020, 5年刻み)
-    {"series": "総数", "population": [1401757, ...9個]},
+  "census": [                  // 国勢調査: 21 行 × 10 列 (1980..2025, 5年刻み)
+    {"series": "総数", "population": [1401757, ...10個]},
     ...
   ],
   "projection": [              // 将来推計: 21 行 × 7 列 (2020..2050)。fukushima 時は []
     {"series": "総数", "population": [1973395, ...7個]},
     ...
   ],
-  "index": [                   // 人口指数: census 9 件 + projection 7 件 (fukushima 時は 9 件)
+  "index": [                   // 人口指数: census 10 件 + projection 7 件 (fukushima 時は 10 件)
     {
       "year": 1980,            // projection 側は 2020..2050
       "kind": "census",        // "census" | "projection"
@@ -102,29 +102,33 @@
 
 制約:
 
-- `census` は 21 行・各行 9 要素(1980-2020)。**ただし `fukushima: true` の市町村
-  (福島県浜通り13市町村。IPSS の表は13市町村を1地域にまとめていて、2020年の実績値も市町村別に無い)は
-  各行 8 要素(1980-2015)のままで2020列を持たない**。`projection` は 21 行・
-  各行 7 要素 or (fukushima 時) 空配列。
+- `census` は 21 行・各行 10 要素(1980-2025)。`projection` は 21 行・
+  各行 7 要素 or (`fukushima: true` の市町村。IPSS の表が福島県浜通りの13市町村を
+  1地域にまとめているため) 空配列。
+- 2020年と2025年は census と projection の両方にある。グラフ・ピラミッド・公開 JSON は
+  2025年まで census、2030年から projection を使う (`CHART_PROJECTION_YEARS`)。
   **census と projection は同一の行構成** (総数, 0～4歳, …, 85～89歳, 90歳以上,
   年齢不詳)。旧仕様では projection に「年齢不詳」行が無い20行構成だったが、
   IPSS 令和5年推計への切替に伴い年齢不詳=0の行を補って census と統一した
   (2026-07-05 の変更。指数計算式が census/projection で共通化された)。
 - `index` の割合・指数は**丸め前の値** (描画層で .NET `"0.0"` 互換に丸める)。
 - 割合・指数は分母が 0 の場合 **null**(避難等による人口 0: 福島6町村の2015年、
-  三宅村の2000年)。描画層は null を「-」と表示する。
+  双葉町の2020年、三宅村の2000年)。描画層は null を「-」と表示する。
   旧 C# は NaN/∞ を表示していたが、意図的に挙動を改善した箇所。
 - コード変換 (codetrans) の合算は取得層で解決済み。描画層は変換を知らない
-  (ただし codetrans は 1980～2015 の census 列にのみ適用。2020 census 列と
-  projection 列は IPSS の現行(2023年12月時点)市町村コードでそのまま取得できる
-  ため変換不要)。
+  (ただし codetrans は 1980～2015 の census 列にのみ適用。2020・2025 census 列と
+  projection 列は、那珂川市だけ新しいコードに読み替える `masters.IPSS_CODE_TRANS`)。
 
-**データソース(2026-07-05 更新)**:
+**データソース(2026-12-29 更新)**:
 - census 1980～2015 (8列): 旧 `App_Data/Population2015/City/pd{code}.json` (従来通り)
-- census 2020 (1列) と projection 全体 (7列): 国立社会保障・人口問題研究所
+- census 2020・2025 (2列): 令和7年国勢調査の不詳補完値 (`data/legacy/Census2025/`、
+  `citizenlib/census2025.py`)。e-Stat の表 0004066183 (2025年) と 0004031835
+  (2020年の遡及集計。2025年と同じ方法で計算し直した値)。2026-12-29 までの2020年は
+  IPSS の表の実績値だった。総数は同じで、年齢別が少し違う。
+- projection 全体 (7列): 国立社会保障・人口問題研究所
   「日本の地域別将来推計人口(令和5(2023)年推計)」都道府県別 Excel
   (`https://www.ipss.go.jp/pp-shicyoson/j/shicyoson23/3kekka/Municipalities/{01..47}.xlsx`)。
-  2020年列は「国勢調査による実績値」(推計ではない)。旧 `pp{code}.json`
+  推計の出発点の2020年を含む。旧 `pp{code}.json`
   (平成30年推計、2015～2045年) は**もう使わない**(全面置き換え)。
   90～94歳・95歳以上の2区分は合算して「90歳以上」に正規化 (`citizenlib/ipss.py`)。
   ファイルは1回限りダウンロードし `data/raw/ipss/` にキャッシュ (git管理外)。
@@ -135,16 +139,22 @@
 JsonProperty 名: `code, name, popu2015, order2015, popu2010, order2010, area,
 house2015, house2010`)。描画層は `code` で検索し、無ければサイドバー部品を出さない。
 
+### 2.2.1 `cityinfo2025.json` — 令和7年国勢調査の基本情報
+
+`code, name, popu2025, popu2020, order2025, order2020, area, density`。サイドバーの
+基本情報と人口ランキングに使う。`popu2020` は2025年の境界に組み替えた人口
+(e-Stat の表 0004065882。双葉町は 0)、`area`・`density` も同じ表。
+
 ### 2.3 `pref/{code}.json` — 都道府県 1 件の描画用モデル
 
 `city/{code}.json` と同一構造 (`code, name, census, projection, index`)。
 相違点のみ:
 
 - `fukushima` フィールドは無し (都道府県単位では将来推計が必ずある)
-- `census` は必ず 21 行×9列、`projection` は必ず 21 行×7列 (空になるケースなし)
-- `index` は必ず 16 件 (census 9 + projection 7)
+- `census` は必ず 21 行×10列、`projection` は必ず 21 行×7列 (空になるケースなし)
+- `index` は必ず 17 件 (census 10 + projection 7)
 - ソース: census 1980～2015 は旧 `App_Data/Population2015/Pref/pd{code}.json`
-  (コード変換なし)。census 2020 と projection は IPSS 令和5年推計の
+  (コード変換なし)。census 2020・2025 は §2.1 と同じ。projection は IPSS 令和5年推計の
   都道府県計シート (`citizenlib/ipss.py` の `IpssData.prefecture()`)
 
 ### 2.4 `country/{code}.json` — 国 1 件の描画用モデル
@@ -154,18 +164,17 @@ house2015, house2010`)。描画層は `code` で検索し、無ければサイ�
   "code": "JP",
   "name": "日本",
   "is_jp": true,              // true: 21行 Ages3 census (kaikyu=90) / false: 20行 Ages2 census (kaikyu=85)
-  "census": [...],            // JP: 21行×9列(1980-2020, Ages3)。それ以外: 20行×9列(1980-2020, Ages2)
+  "census": [...],            // JP: 21行×10列(1980-2025, Ages3)。それ以外: 20行×9列(1980-2020, Ages2)
   "projection": [...],        // JP: 21行×7列(2020-2050)。それ以外: 20行×6列(2025-2050)
-  "index": [...]              // JP: 16件(census 9+projection 7)。それ以外: 15件(census 9+projection 6)
+  "index": [...]              // JP: 17件(census 10+projection 7)。それ以外: 15件(census 9+projection 6)
 }
 ```
 
 - **JP (2026-07-06、IPSS令和5年推計へ更新)**: City/Pref と同一構成。
   census 1980-2015 は旧 `App_Data/Population2015/Country/edJP.json`、
-  2020年列(実績値)と projection 全体は IPSS 令和5年推計の
-  **47都道府県合算** (`IpssData.japan()`。合算値は2020年国勢調査の確定人口
-  126,146,099人と一致することを確認済み)。census 最終年(2020)と projection
-  開始年(2020)が重複するためチャートでは `[1:]` で1点飛ばす (City/Pref と同じ)。
+  2020年と2025年の列は令和7年国勢調査の全国の値、projection は IPSS 令和5年推計の
+  **47都道府県合算** (`IpssData.japan()`。2020年の合算値は国勢調査の確定人口
+  126,146,099人と一致することを確認済み)。
 - **JP 以外 32 カ国(2026-07-05、Eurostat/ONS へ切替)**:
   - census: **Eurostat `demo_pjangroup`**(男女，年齢(5歳階級)別人口。
     UKも含め全32カ国を1980-2020(9点)で取得。appId不要、認証不要のオープンAPI)。
@@ -183,7 +192,7 @@ house2015, house2010`)。描画層は `code` で検索し、無ければサイ�
     (`citizenlib/eurostat.py` の `GEO_CODES`)。
   - **census 最終年(2020)と projection 開始年(2025)は重複しない**
     (旧データは両方 2015年で重複していたため `[1:]` で1点飛ばしていたが、
-    非JPはその処理をしない。JP は census 2020 と projection 2020 が重複するため `[1:]` のまま)。
+    非JPはその処理をしない)。
 - `index` の算出は city/pref と同じ `_index_of` 計算式を使う。JP以外の census は
   「90歳以上を老年人口に含めない」(`include90_in_old=False`) 条件で計算する
   (Ages2 の census データでは 85歳以上が「85+」1行に合算されているため、
@@ -208,7 +217,7 @@ house2015, house2010`)。描画層は `code` で検索し、無ければサイ�
 {
   "code": "01100",
   "max_value": 101607,       // 全年・男女通しての最大値 (グラフスケール用)
-  "years": [                 // 15 年分 (1980..2020 は census、2025..2050 は projection)
+  "years": [                 // 15 年分 (1980..2025 は census、2030..2050 は projection。fukushima は 10 年分)
     {"year": 1980, "kind": "census",
      "male": [70754, ...19個, 0-4から90+の順],   // 行1..19 (総数・年齢不詳を除く19階級)
      "female": [...19個]},
@@ -234,7 +243,7 @@ house2015, house2010`)。描画層は `code` で検索し、無ければサイ�
 (census 1980-2015 は旧 `App_Data/Population2015/PrefM,PrefF`)。
 
 `pyramid/country/{code}.json` は国版。`fukushima` の代わりに `is_jp` を持つ。
-JP は `years` 14件(census 8 + projection 6、旧データ)、非JP は15件
+JP は `years` 15件(census 10 + projection 5)、非JP は15件
 (census 9 + projection 6、Eurostat/ONS)。年齢別が無い年 (§2.4 の
 `no_age_years`) は `years` に入れない。census 年の19区分のうち、非JP
 (Ages2、90歳以上のデータなし)は最後の1区分(90歳以上相当)を `0` で埋めて
@@ -251,7 +260,7 @@ JP は `years` 14件(census 8 + projection 6、旧データ)、非JP は15件
 | `ranking2050_pref/{pref}.json` | 都道府県ビュー (`pref,pref_name,total2050,total2020,cities[]`+県内順位) | 47県 |
 | `cityarea.json` | 旧 `Area/CityAreaData2015.json` + 順位計算 (`団体コード,団体名,面積,参考値,順位`) | 1,741 |
 | `citytfr.json` | 旧 `Tfr/CityTfr.xml` を JSON化 + 順位計算・除外フィルタ適用済み (`code,url,name,tfr,order`) | 東京都区部除く |
-| `population2015.json` | 旧 `2015/population2015.json` (既存 `cityinfo2015.json` と同一データ。再利用) | 1,741 |
+| `aging{2025,2020}.json`・`young{2025,2020}.json` | 高齢化率・年少人口割合 (市町村モデルの census の index から計算。人口 0 の市町村は除く) | 1,741 / 1,740 |
 | `city_aging_oldold_2045.json` | `data/population/city/*.json` の projection index から再計算 (65歳以上/75歳以上の 2015→2045 増減) | 1,682 |
 
 `city_aging_oldold_2045.json` は新規の外部データではなく、Phase 1/2 で
@@ -266,20 +275,20 @@ JP は `years` 14件(census 8 + projection 6、旧データ)、非JP は15件
  "old_old": [2419, 2701, ...7個]}               // 75歳以上人口の推移
 ```
 
-### 2.7 Population2015 ランキング
+### 2.7 Population2025 / Population2015 ランキング
 
-新規の中間ファイルは持たない。`data/cityinfo2015.json`(既存、§2.2)を
-`citizenlib.rankings.build_population2015_ranking(cityinfo, order, pref)`
+新規の中間ファイルは持たない。`data/cityinfo{year}.json`(§2.2)を
+`citizenlib.rankings.build_population_ranking(cityinfo, year, order, pref)`
 で並べ替えるだけで、生成層(generate.py)がビルド時に直接計算する。
 
 - `order`: `"popu"`(人口順)・`"inc"`(増減数順)・`"rate"`(増減率順)・
-  `"code"`(コード順)の4種 (`citizenlib.rankings.POPULATION2015_ORDERS`)
+  `"code"`(コード順)の4種 (`citizenlib.rankings.POPULATION_ORDERS`)
 - `pref`: 都道府県コード(2桁)または `None`(全国)。フィルタのみ行い、
-  「順位」列(`order2015`/`order2010`)は都道府県内で再計算せず全国順位のまま
+  「順位」列は都道府県内で再計算せず全国順位のまま
   表示する(旧実装のまま)
-- 出力ページ: `Population/Population2015/{order}/index.html`(全国)、
-  `Population/Population2015/{pref}/{order}/index.html`(都道府県別)。
-  4種 × 48地域(全国+47県) = 192ページ
+- 出力ページ: `Population/Population{year}/{order}/index.html`(全国)、
+  `Population/Population{year}/{pref}/{order}/index.html`(都道府県別)。
+  4種 × 48地域(全国+47県) = 年ごとに 192 ページ
 
 ### 2.8 `census2010.json` — 2010年国勢調査 実績・推計比較
 
@@ -406,15 +415,15 @@ statsList0 が無い場合は保存のみで ChangeInfo を呼ばない)。
 旧 `/Population/CityData/{id}` と同一形式。Highcharts series 配列:
 
 ```json
-[{"name":"年齢不詳","data":[d1,...,d9]},
- {"name":"90歳以上","data":[c1,...,c9,p2025,...,p2050]},
+[{"name":"年齢不詳","data":[d1,...,d10]},
+ {"name":"90歳以上","data":[c1,...,c10,p2030,...,p2050]},
  ...,
  {"name":"0～4歳","data":[...]}]
 ```
 
 - 系列順: 年齢不詳 → 90歳以上 → … → 0～4歳 (20 系列)
-- 年齢不詳のみ 9 点。他は census 9 点 (1980–2020) + projection 6 点 (2025–2050) の 15 点
-- 福島県浜通り13市町村: 年齢不詳 8 点、他系列は census 8 点 + `null` を 7 点
+- 年齢不詳のみ 10 点。他は census 10 点 (1980–2025) + projection 5 点 (2030–2050) の 15 点
+- 福島県浜通り13市町村: census 10 点 + `null` を 5 点
   (2026-12-29 までは `0`。人口 0 と読み違えられるため変更)
 - x 軸カテゴリ (1980..2050) は JSON に含まれない (テンプレート側定数)
 
@@ -450,11 +459,12 @@ statsList0 が無い場合は保存のみで ChangeInfo を呼ばない)。
 
 Eurostat に値が無い所は `null` (§2.4)。
 
-### 3.4.1 `Population/Csv/{code}.csv`
+### 3.4.1 `Population/Xlsx/{code}.xlsx`
 
-市区町村・都道府県・国のページの 2 つの表 (実績、将来推計) を、そのまま CSV に
-したもの (UTF-8 BOM 付き)。旧サイトの `/download/population/{code}.xls` の代わりで、
-古い住所はここへ転送する (`deb2/make_caddy.py`)。
+市区町村・都道府県・国のページの 2 つの表 (実績、将来推計) を、シート「実績」と
+「将来推計」にしたもの。officework で作る (`citizenlib/xlsx.py`)。旧サイトの
+`/download/population/{code}.xls` と、2026-12-29 の CSV (`Population/Csv/{code}.csv`) の
+代わりで、古い住所はここへ転送する (`deb2/make_caddy.py`)。
 
 ### 3.5 `Population/CityPyramidData/{code}.json`
 

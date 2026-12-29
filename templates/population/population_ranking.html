@@ -1,11 +1,11 @@
 {% extends "_layout.html" %}
-{# 旧 Views/Population/Population2015.cshtml の移植。
-   rows = data/cityinfo2015.json をソート済みのもの (rankings.build_population2015_ranking)。
+{# 旧 Views/Population/Population2015.cshtml の移植。year = 国勢調査の年、
+   rows = data/cityinfo{year}.json をソート済みのもの (rankings.build_population_ranking)。
    order = "popu"|"inc"|"rate"|"code"、pref = 都道府県コード(2桁) or None(全国) #}
 
 {% block content %}
-<h2>2015年市区町村別人口ランキング{{ " - " + prefs[pref] if pref else "" }}</h2>
-<p>2015年国勢調査の確報が公開されたので、市区町村別人口のランキング表を作ってみました。</p>
+<h2>{{ year }}年市区町村別人口ランキング{{ " - " + prefs[pref] if pref else "" }}</h2>
+<p>{{ year }}年国勢調査の確定した結果による、市区町村別人口のランキングです。{% if year == 2025 %}<a href="/Population/Population2015/{{ (pref + '/') if pref else '' }}{{ order }}/">2015年のランキング</a>もあります。{% else %}<a href="/Population/Population2025/{{ (pref + '/') if pref else '' }}{{ order }}/">2025年のランキング</a>が新しい結果です。{% endif %}</p>
 
 <form class="form-inline">
     <label for="pref">都道府県の選択:</label>
@@ -19,29 +19,31 @@
 <p class="chart-switch">
 {% for key, label in orders.items() %}
     <a class="btn{{ ' disabled' if key == order }}" aria-disabled="{{ 'true' if key == order else 'false' }}"
-       href="/Population/Population2015/{{ (pref + '/') if pref else '' }}{{ key }}/">{{ label }}</a>
+       href="/Population/Population{{ year }}/{{ (pref + '/') if pref else '' }}{{ key }}/">{{ label }}</a>
 {% endfor %}
 </p>
 <div class="table-responsive">
 <table class="ranking">
     <tr>
-        <th>市町村名</th><th>2015年人口</th><th>2010年人口</th>
-        <th>増減数</th><th>増減率</th><th>2015年順位</th><th>2010年順位</th>
+        <th>市町村名</th><th>{{ year }}年人口</th><th>{{ year - 5 }}年人口</th>
+        <th>増減数</th><th>増減率</th><th>{{ year }}年順位</th><th>{{ year - 5 }}年順位</th>
     </tr>
 {% for d in rows %}
-{% set rate = (d.popu2015 - d.popu2010) * 100.0 / d.popu2010 %}
+{% set rate = (d.popu - d.before) * 100.0 / d.before if d.before else none %}
     <tr class="{{ rate | rate_class }}">
         <td class="left"><a href="/Population/City/{{ d.code }}">{{ d.code }} {{ prefs[d.code[:2]] }}{{ d.name }}</a></td>
-        <td>{{ d.popu2015 | num }}</td>
-        <td>{{ d.popu2010 | num }}</td>
-        <td>{{ (d.popu2015 - d.popu2010) | num }}</td>
+        <td>{{ d.popu | num }}</td>
+        <td>{{ d.before | num }}</td>
+        <td>{{ (d.popu - d.before) | num }}</td>
         <td>{{ rate | f1 }}</td>
-        <td>{{ d.order2015 }}</td>
-        <td>{{ d.order2010 }}</td>
+        <td>{{ d.order }}</td>
+        <td>{{ d.order_before }}</td>
     </tr>
 {% endfor %}
 </table>
 </div>
+{% if year == 2025 %}<p>2020年の人口は、2025年の市区町村の境界に合わせて組み替えた数字です。</p>
+{% endif %}
 <p>出典:政府統計の総合窓口(e-Stat)(<a href="https://www.e-stat.go.jp/">https://www.e-stat.go.jp/</a>)</p>
 {% endblock %}
 
@@ -59,7 +61,7 @@
     document.getElementById("pref").addEventListener("change", function () {
         var order = this.dataset.order;
         var v = this.value;
-        location.href = "/Population/Population2015/" + (v ? v + "/" : "") + order + "/";
+        location.href = "/Population/Population{{ year }}/" + (v ? v + "/" : "") + order + "/";
     });
 </script>
 {% endblock %}

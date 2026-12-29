@@ -1,0 +1,14 @@
+{# 旧 CityInfo2015ViewComponent。info = data/cityinfo2025.json の1件 #}
+{% if info %}
+{% set inc = info.popu2025 - info.popu2020 %}
+<h4>{{ info.name }} の基本情報</h4>
+<p>
+    <a href="/Population/Population2025/popu/">人口(2025年10月)</a> {{ info.popu2025 | num }} 人<br/>
+    全国順位 {{ info.order2025 }} 位 (1741市区町村中)<br/>
+    <a href="/Population/Population2025/inc/">増加数(2020～2025)</a> {{ inc | num }} 人<br/>
+    <a href="/Population/Population2025/rate/">増加率(2020～2025)</a> {{ ((inc * 100.0 / info.popu2020) if info.popu2020 else none) | f1 }} %<br/>
+    <a href="/population/ListOfCitiesByArea">面積</a> {{ info.area | dstr }} K㎡<br/>
+    人口密度 {{ info.density | numf1 }} 人/K㎡<br/>
+    出典: 令和7年国勢調査(総務省)。面積も同じ表の数字です
+</p>
+{% endif %}

@@ -26,17 +26,17 @@
         </p>
     </div>
     <div class="parts">
-        <p>{{ m.index[7].year }} 年</p>
+        <p>{{ m.index[9].year }} 年</p>
         <p>
-            人口 {{ m.census[0].population[7] | num }} 人<br/>
-            年少人口割合 {{ m.index[7].young_pct | f1 }} %<br/>
-            生産年齢人口割合 {{ m.index[7].working_pct | f1 }} %<br/>
-            老年人口割合 {{ m.index[7].old_pct | f1 }} %<br/>
-            後期老年人口割合 {{ m.index[7].old_old_pct | f1 }} %<br/>
-            年少人口指数 {{ m.index[7].young_index | f1 }}<br/>
-            老年人口指数 {{ m.index[7].old_index | f1 }}<br/>
-            従属人口指数 {{ m.index[7].dependency_index | f1 }}<br/>
-            老年化指数 {{ m.index[7].aging_index | f1 }}<br/>
+            人口 {{ m.census[0].population[9] | num }} 人<br/>
+            年少人口割合 {{ m.index[9].young_pct | f1 }} %<br/>
+            生産年齢人口割合 {{ m.index[9].working_pct | f1 }} %<br/>
+            老年人口割合 {{ m.index[9].old_pct | f1 }} %<br/>
+            後期老年人口割合 {{ m.index[9].old_old_pct | f1 }} %<br/>
+            年少人口指数 {{ m.index[9].young_index | f1 }}<br/>
+            老年人口指数 {{ m.index[9].old_index | f1 }}<br/>
+            従属人口指数 {{ m.index[9].dependency_index | f1 }}<br/>
+            老年化指数 {{ m.index[9].aging_index | f1 }}<br/>
         </p>
     </div>
     <div class="parts">
@@ -63,13 +63,13 @@
     </p>
 </div>
 
-<h3>{{ m.name }} の人口(1980年～2020年)の推移</h3>
-{% include "partials/_csv.html" %}
+<h3>{{ m.name }} の人口(1980年～2025年)の推移</h3>
+{% include "partials/_xlsx.html" %}
 <div class="table-responsive">
     <table>
         <tr>
             <td class="center">年</td>
-{% for year in range(1980, 2025, 5) %}
+{% for year in census_years %}
             <td class="center">{{ year }}年</td>
 {% endfor %}
         </tr>
@@ -84,14 +84,14 @@
 {% for row in index_rows %}
         <tr class="ti">
             <td class="left">{{ row.label }}</td>
-{% for n in range(0, 9) %}
+{% for n in range(0, 10) %}
             <td>{{ m.index[n][row.key] | f1 if row.pct else m.index[n][row.key] | num }}</td>
 {% endfor %}
         </tr>
 {% endfor %}
     </table>
 </div>
-<p>年齢階級別等の人口の数字は、国勢調査(総務省)のデータを市町村合併を考慮して独自に集計したものです。境界変更については考慮していません。2020年は国勢調査による実績値です。</p>
+<p>年齢階級別等の人口の数字は、国勢調査(総務省)のデータを市町村合併を考慮して独自に集計したものです。境界変更については考慮していません。2020年と2025年は、令和7年国勢調査の「不詳補完値」(年齢がわからない人を各年齢に振り分けた数字)です。</p>
 
 <h3>{{ m.name }} の将来推計人口(2020年～2050年)</h3>
 <div class="table-responsive">
@@ -113,14 +113,14 @@
 {% for row in index_rows %}
         <tr class="ti">
             <td class="left">{{ row.label }}</td>
-{% for n in range(9, 16) %}
+{% for n in range(10, 17) %}
             <td>{{ m.index[n][row.key] | f1 if row.pct else m.index[n][row.key] | num }}</td>
 {% endfor %}
         </tr>
 {% endfor %}
     </table>
 </div>
-<p>国立社会保障・人口問題研究所の<a href="https://www.ipss.go.jp/pp-shicyoson/j/shicyoson23/t-page.asp">『日本の地域別将来推計人口(令和5(2023)年推計)』</a>を使用しています。</p>
+<p>国立社会保障・人口問題研究所の<a href="https://www.ipss.go.jp/pp-shicyoson/j/shicyoson23/t-page.asp">『日本の地域別将来推計人口(令和5(2023)年推計)』</a>を使用しています。2020年の国勢調査をもとにした推計です。2020年の年齢別の数字は、年齢がわからない人の振り分け方が違うため、上の表と少し違います。</p>
 {% endblock %}
 
 {% block rightside_under %}

@@ -4,7 +4,7 @@
 同順位は同じ順位を共有し、次の順位は人数分飛ぶ (競技順位方式)。
 """
 from . import masters
-from .population import CENSUS_YEARS, PROJECTION_YEARS  # noqa: F401 (年ラベル用に再輸出)
+from .population import CENSUS_YEARS, PROJECTION_YEARS  # noqa: F401 (年ラベル用にも再輸出)
 
 
 def assign_rank(items: list, key: callable, reverse: bool = True) -> None:
@@ -85,26 +85,29 @@ def rank_generation(rows: list, field: str) -> list:
     return ranked
 
 
-# 旧 PopulationController.Population2015 の order パラメータ (4種)。
-# "順位"列(2015年順位/2010年順位)は旧実装と同じく全国順位を表示するのみで、
+# 旧 PopulationController.Population2015 の order パラメータ (4種)。a = 今回、b = 5年前の人口。
+# "順位"列は旧実装と同じく全国順位を表示するのみで、
 # 都道府県フィルタ時でも再計算しない(ソートのみ都道府県内で行う)。
-POPULATION2015_ORDERS = {
-    "popu": ("人口順", lambda r: -r["popu2015"]),
-    "inc": ("増減数順", lambda r: -(r["popu2015"] - r["popu2010"])),
-    "rate": ("増減率順", lambda r: -(r["popu2015"] / r["popu2010"])),
-    "code": ("コード順", lambda r: r["code"]),
+POPULATION_ORDERS = {
+    "popu": ("人口順", lambda code, a, b: -a),
+    "inc": ("増減数順", lambda code, a, b: -(a - b)),
+    "rate": ("増減率順", lambda code, a, b: -(a / b) if b else 0),  # 5年前が0人なら最後
+    "code": ("コード順", lambda code, a, b: code),
 }
+POPULATION_YEARS = (2025, 2015)  # ランキングのある国勢調査の年
 
 
-def build_population2015_ranking(cityinfo: list, order: str, pref: str | None) -> list:
+def build_population_ranking(cityinfo: list, year: int, order: str, pref: str | None) -> list:
     """旧 PopulationController.Population2015(id, order) の移植。
 
-    cityinfo は data/cityinfo2015.json (旧 App_Data/Population2015/2015/
-    population2015.json、Phase 1 で読み込み済みのもの) をそのまま渡す。
+    cityinfo は data/cityinfo{year}.json。
     """
-    rows = [r for r in cityinfo if pref is None or r["code"].startswith(pref)]
-    _, key = POPULATION2015_ORDERS[order]
-    return sorted(rows, key=key)
+    _, key = POPULATION_ORDERS[order]
+    rows = [{"code": r["code"], "name": r["name"],
+             "popu": r[f"popu{year}"], "before": r[f"popu{year - 5}"],
+             "order": r[f"order{year}"], "order_before": r[f"order{year - 5}"]}
+            for r in cityinfo if pref is None or r["code"].startswith(pref)]
+    return sorted(rows, key=lambda r: key(r["code"], r["popu"], r["before"]))
 
 
 def build_ranking2050(city_models: dict) -> list:
@@ -159,25 +162,28 @@ def build_pref_ranking2050(national: list, pref: str) -> dict:
     }
 
 
-def build_pct_ranking2020(city_models: dict, field: str) -> list:
-    """2020年国勢調査による高齢化率/年少人口割合ランキング (DESIGN.md §22)。
+PCT_RANKING_YEARS = (2025, 2020)
+
+
+def build_pct_ranking(city_models: dict, field: str, year: int) -> list:
+    """国勢調査による高齢化率/年少人口割合ランキング (DESIGN.md §22)。
 
     旧 Aging2015/Young2015 (リクエスト時にe-Stat直叩き) の置き換え。
-    市町村モデルの census 2020年列 (index) から計算する。K5準拠でローカル完結。
+    市町村モデルの census の index から計算する。K5準拠でローカル完結。
     field: "old_pct" (高齢化率) または "young_pct" (年少人口割合)。
-    福島県浜通り13市町村は IPSS の表に無く index に2020年が無いため対象外。
+    人口が 0 の市町村 (2020年の双葉町) は対象外。
     """
     rows = []
     for code, model in city_models.items():
         e = next((i for i in model["index"]
-                  if i["year"] == 2020 and i["kind"] == "census"), None)
+                  if i["year"] == year and i["kind"] == "census"), None)
         if e is None or e[field] is None:
             continue
         rows.append({
             "code": code,
             "name": model["name"],
             "pref_name": model["pref_name"],
-            "total": model["census"][0]["population"][8],
+            "total": model["census"][0]["population"][CENSUS_YEARS.index(year)],
             "value": e["old" if field == "old_pct" else "young"],
             "rate": e[field],
         })

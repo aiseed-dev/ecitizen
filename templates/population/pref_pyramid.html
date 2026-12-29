@@ -12,7 +12,7 @@
 </p>
 <div class="pyramid-viewer">
 {% for year, kind, svg in svgs %}
-    <figure class="pyramid-year chart"{{ '' if year == 2020 else ' hidden' }} data-year="{{ year }}">{{ svg | safe }}</figure>
+    <figure class="pyramid-year chart"{{ '' if year == 2025 else ' hidden' }} data-year="{{ year }}">{{ svg | safe }}</figure>
 {% endfor %}
 </div>
 <div id="selects">
@@ -20,7 +20,7 @@
     <input id="pervyear" value="&lt;" type="button"/>
     <select id="year">
 {% for year, kind, svg in svgs %}
-        <option value="{{ year }}"{{ ' selected' if year == 2020 }}>{{ year }}</option>
+        <option value="{{ year }}"{{ ' selected' if year == 2025 }}>{{ year }}</option>
 {% endfor %}
     </select>
     <input id="nextyear" value="&gt;" type="button"/>
@@ -28,11 +28,11 @@
 </div>
 
 <div class="section">
-    <h3>{{ m.name }} の男性人口(1980年～2020年)</h3>
+    <h3>{{ m.name }} の男性人口(1980年～2025年)</h3>
     <div class="table-responsive"><table>
         <tr>
             <td class="center">年</td>
-{% for year in range(1980, 2025, 5) %}
+{% for year in census_years %}
             <td class="center">{{ year }}年</td>
 {% endfor %}
         </tr>
@@ -45,11 +45,11 @@
         </tr>
 {% endfor %}
     </table></div>
-    <h3>{{ m.name }} の女性人口(1980年～2020年)</h3>
+    <h3>{{ m.name }} の女性人口(1980年～2025年)</h3>
     <div class="table-responsive"><table>
         <tr>
             <td class="center">年</td>
-{% for year in range(1980, 2025, 5) %}
+{% for year in census_years %}
             <td class="center">{{ year }}年</td>
 {% endfor %}
         </tr>
@@ -62,7 +62,7 @@
         </tr>
 {% endfor %}
     </table></div>
-    <p>男女別年齢階級別等の人口の数字は、国勢調査(総務省)のデータです。2020年は国勢調査による実績値です。</p>
+    <p>男女別年齢階級別等の人口の数字は、国勢調査(総務省)のデータです。2020年と2025年は、令和7年国勢調査の「不詳補完値」(年齢がわからない人を各年齢に振り分けた数字)です。</p>
 </div>
 
 <div class="section">
@@ -103,7 +103,7 @@
         </tr>
 {% endfor %}
     </table></div>
-    <p>国立社会保障・人口問題研究所の<a href="https://www.ipss.go.jp/pp-shicyoson/j/shicyoson23/t-page.asp">『日本の地域別将来推計人口(令和5(2023)年推計)』</a>を使用しています。</p>
+    <p>国立社会保障・人口問題研究所の<a href="https://www.ipss.go.jp/pp-shicyoson/j/shicyoson23/t-page.asp">『日本の地域別将来推計人口(令和5(2023)年推計)』</a>を使用しています。2020年の国勢調査をもとにした推計です。</p>
 </div>
 {% endblock %}
 

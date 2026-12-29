@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 
 from citizenlib import census2010, masters, rankings
+from citizenlib.census2025 import Census2025
 from citizenlib.ipss import IpssData
 from citizenlib.population import (
     SourceData, build_city_model, build_city_pyramid_model, build_country_model,
@@ -37,38 +38,39 @@ def main() -> None:
 
     source = SourceData(args.source)
     ipss = IpssData()
+    census25 = Census2025(args.source)
 
-    # --- 市町村 (Phase 1、census 2020列・projection全体は IPSS 令和5年推計) ---
+    # --- 市町村 (census 2020・2025列は令和7年国勢調査、projection は IPSS 令和5年推計) ---
     city_dir = ROOT / "data" / "population" / "city"
     city_models = {}
     for code in masters.CITY_DIC:
-        model = build_city_model(source, code, ipss)
+        model = build_city_model(source, code, ipss, census25)
         # 契約の構造チェック (DATA_CONTRACT §2.1)
-        n_census_cols = 8 if model["fukushima"] else 9
         assert len(model["census"]) == 21 and all(
-            len(r["population"]) == n_census_cols for r in model["census"]), code
+            len(r["population"]) == 10 for r in model["census"]), code
         assert model["projection"] == [] or (
             len(model["projection"]) == 21 and all(len(r["population"]) == 7 for r in model["projection"])), code
-        assert len(model["index"]) == (8 if model["fukushima"] else 16), code
+        assert len(model["index"]) == (10 if model["fukushima"] else 17), code
         write_json(city_dir / f"{code}.json", model)
         city_models[code] = model
     print(f"市町村モデル {len(city_models)} 件")
 
     write_json(ROOT / "data" / "cityinfo2015.json", source.load_cityinfo2015())
+    write_json(ROOT / "data" / "cityinfo2025.json", census25.cityinfo())
 
-    # --- 都道府県 (Phase 2、census 2020列・projection全体は IPSS 令和5年推計) ---
+    # --- 都道府県 (市町村と同じ) ---
     pref_dir = ROOT / "data" / "population" / "pref"
     for pref in masters.PREF_CODE:
-        model = build_pref_model(source, pref, ipss)
+        model = build_pref_model(source, pref, ipss, census25)
         assert len(model["census"]) == 21 and len(model["projection"]) == 21, pref
-        assert len(model["index"]) == 16, pref
+        assert len(model["index"]) == 17, pref
         write_json(pref_dir / f"{pref}.json", model)
     print(f"都道府県モデル {len(masters.PREF_CODE)} 件")
 
     # --- 都道府県 人口ピラミッド (常に将来推計あり、fukushima相当の欠損なし) ---
     pref_pyramid_dir = ROOT / "data" / "population" / "pyramid" / "pref"
     for pref in masters.PREF_CODE:
-        model = build_pref_pyramid_model(source, pref, ipss)
+        model = build_pref_pyramid_model(source, pref, ipss, census25)
         assert len(model["years"]) == 15, pref
         assert all(len(y["male"]) == 19 and len(y["female"]) == 19 for y in model["years"]), pref
         write_json(pref_pyramid_dir / f"{pref}.json", model)
@@ -78,11 +80,11 @@ def main() -> None:
     country_dir = ROOT / "data" / "population" / "country"
     no_age = {}  # 年齢別の数字が無い年の数 (ピラミッドはその年を作らない)
     for code in masters.COUNTRY_CODE:
-        model = build_country_model(source, code, ipss)
+        model = build_country_model(source, code, ipss, census25)
         if model["is_jp"]:
-            assert len(model["census"]) == 21 and len(model["census"][0]["population"]) == 9, code
+            assert len(model["census"]) == 21 and len(model["census"][0]["population"]) == 10, code
             assert len(model["projection"]) == 21 and len(model["projection"][0]["population"]) == 7, code
-            assert len(model["index"]) == 16, code
+            assert len(model["index"]) == 17, code
         else:
             assert len(model["census"]) == 20 and len(model["census"][0]["population"]) == 9, code
             assert len(model["projection"]) == 20 and len(model["projection"][0]["population"]) == 6, code
@@ -94,7 +96,7 @@ def main() -> None:
     # --- 国 人口ピラミッド (JP含め全カ国15年分) ---
     country_pyramid_dir = ROOT / "data" / "population" / "pyramid" / "country"
     for code in masters.COUNTRY_CODE:
-        model = build_country_pyramid_model(source, code, ipss)
+        model = build_country_pyramid_model(source, code, ipss, census25)
         assert len(model["years"]) == 15 - no_age[code], code
         assert all(len(y["male"]) == 19 and len(y["female"]) == 19 for y in model["years"]), code
         write_json(country_pyramid_dir / f"{code}.json", model)
@@ -103,8 +105,8 @@ def main() -> None:
     # --- 人口ピラミッド (Phase 2、市町村のみ、IPSS 令和5年推計) ---
     pyramid_dir = ROOT / "data" / "population" / "pyramid" / "city"
     for code in masters.CITY_DIC:
-        model = build_city_pyramid_model(source, code, ipss)
-        expected_years = 8 if model["fukushima"] else 15
+        model = build_city_pyramid_model(source, code, ipss, census25)
+        expected_years = 10 if model["fukushima"] else 15
         assert len(model["years"]) == expected_years, code
         assert all(len(y["male"]) == 19 and len(y["female"]) == 19 for y in model["years"]), code
         write_json(pyramid_dir / f"{code}.json", model)
@@ -124,11 +126,13 @@ def main() -> None:
         write_json(rank_dir / "ranking2050_pref" / f"{pref}.json",
                    rankings.build_pref_ranking2050(ranking_national, pref))
 
-    # 2020年国勢調査の高齢化率/年少人口割合ランキング (旧Aging2015/Young2015の後継)
-    for field, name in (("old_pct", "aging2020"), ("young_pct", "young2020")):
-        rows = rankings.build_pct_ranking2020(city_models, field)
-        assert len(rows) == len(masters.CITY_DIC) - 13, (name, len(rows))
-        write_json(rank_dir / f"{name}.json", rows)
+    # 国勢調査の高齢化率/年少人口割合ランキング (旧Aging2015/Young2015の後継)
+    for year in rankings.PCT_RANKING_YEARS:
+        for field, name in (("old_pct", "aging"), ("young_pct", "young")):
+            rows = rankings.build_pct_ranking(city_models, field, year)
+            empty = 1 if year == 2020 else 0  # 双葉町の2020年は 0 人
+            assert len(rows) == len(masters.CITY_DIC) - empty, (name, year, len(rows))
+            write_json(rank_dir / f"{name}{year}.json", rows)
 
     area_ranking = rankings.build_area_ranking(source.load_area())
     assert len(area_ranking) == 1741

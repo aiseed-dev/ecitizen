@@ -80,9 +80,9 @@ def main() -> None:
         '@table path_regexp table ^/(?i:statdb/stats(?:data|meta))/([0-9]{10})/?$',
         'redir @table https://www.e-stat.go.jp/dbview?sid={re.table.1} 302',
         *explorer,
-        "# the Excel files of the old site are CSV now",
-        '@xls path_regexp xls ^/(?i:download/population)/([0-9A-Za-z]+)\\.xls$',
-        "redir @xls /Population/Csv/{re.xls.1}.csv 301",
+        "# the Excel files of the old site, and the CSV files of 2026-12-29",
+        '@xls path_regexp xls ^/(?i:download/population|population/csv)/([0-9A-Za-z]+)\\.(?:xls|csv)$',
+        "redir @xls /Population/Xlsx/{re.xls.1}.xlsx 301",
         "# the old site had the order of the 2015 ranking in the query",
         *(line for order in ("inc", "rate", "code") for line in (
             f"@{order} {{",
