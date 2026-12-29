@@ -12,11 +12,11 @@ ecitizen (統計メモ帳 / ecitizen.jp) の日常運用の手順書。
 ```
 外部データ取得 (tools/fetch_*.py、必要な時だけ)
       ↓
-build_data.py    … 取得層: data/ に中間JSONを生成 (約1分)
+build_data.py    … 取得層: data/ に中間JSONを生成 (約11秒)
       ↓
-generate.py --clean … 描画層: public/ にサイト一式を生成 (5〜15分)
+generate.py --clean … 描画層: public/ にサイト一式を生成 (約3分半)
       ↓
-ローカル確認 (http.server) → ./deploy.py --dry-run → ./deploy.py
+ローカル確認 (http.server) → rsync で deb2 へ → 確認 (DEPLOY.md)
 ```
 
 ## 1. 環境セットアップ (新しいマシンでの初回のみ)
@@ -25,7 +25,6 @@ generate.py --clean … 描画層: public/ にサイト一式を生成 (5〜15�
 cd ~/dev/ecitizen
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-pip install -e ../cf-publish        # デプロイ用 (ローカルの cf-publish)
 
 # チャート用フォント (リポジトリに同梱しない)
 sudo apt install fonts-morisawa-bizud-gothic
@@ -53,6 +52,7 @@ chmod 600 ~/.config/ecitizen/secrets.json
 | `fetch_ipss.py` | IPSS | 将来推計人口の改定時のみ (5年に1回程度) |
 | `fetch_eurostat.py` | Eurostat | EUROPOP改定・census更新時 (年1回確認で十分) |
 | `fetch_ons.py` | 英国ONS | UK将来推計の改定時のみ |
+| `build_map.py` | 国土数値情報 N03 | 市町村の境界が変わった時 (`/Lg/Map` の地図。data/map/ をコミット) |
 | `extract_masters.py` | 旧C#ソース | 実行不要 (マスター改定の時だけ) |
 
 ```bash
@@ -60,6 +60,12 @@ chmod 600 ~/.config/ecitizen/secrets.json
 python tools/fetch_statdb.py            # 例: Statdbカタログの更新
 python tools/fetch_statdb.py --use-raw  # data/raw/ のキャッシュから再生成 (API を呼ばない)
 ```
+
+`fetch_statdb.py` は約300の統計を順に取る。先に全部を `data/raw/statdb/`
+に取り、そのあと一度に `data/statdb/` を作るので、途中で止まったら最初から
+動かし直せばよい。失敗した統計があれば最後にコードと取り直しの
+コマンドを表示する。差分 (更新情報) は前の `data/statdb/` との比較なので、
+始める前に控えを取る。
 
 `data/raw/` は取得キャッシュ (git 管理外)。消しても再取得できるが、
 IPSS/statdb は取得に時間がかかるので基本は残しておく。
@@ -69,15 +75,15 @@ IPSS/statdb は取得に時間がかかるので基本は残しておく。
 ```bash
 . .venv/bin/activate
 python build_data.py           # 取得層。data/ 更新後は必ず実行
-python generate.py --clean     # 描画層フルビルド (5〜15分、CPU全コア使用)
+python generate.py --clean     # 描画層フルビルド (約3分半、CPU全コア使用。途中でテンプレートを直すと落ちる)
 
 # 開発時の部分ビルド (public/ を消さずに一部だけ更新)
 python generate.py --codes 01100 13104   # 指定市町村のみ
 python generate.py --limit 20            # 先頭20市町村のみ
 ```
 
-ビルド末尾のスモークチェック (ファイル数の assert と Cloudflare 上限警告)
-がエラーなく出れば成功。現在の規模: 約6,200ファイル (上限 20,000)。
+ビルド末尾のスモークチェック (ファイル数の assert)
+がエラーなく出れば成功。現在の規模: 約15,000ファイル・1.6GB。
 
 ## 4. ローカル確認
 
@@ -90,6 +96,7 @@ python -m http.server 5012 --directory public
 - `/Population/City/01100/` — 市町村ページ (グラフ・フォント)
 - `/Population/Census2010/` — 2010年国勢調査比較 (セル色分け)
 - `/x-12-arima/` — 季節調整セクション
+- `/Lg/Map` — 市町村マップ検索 (都道府県・市町村の境界の SVG)
 - `/Statdb/` — 統計APIエクスプローラ (Flutter Web。ビルド済みの場合)
 
 ## 5. Statdb アプリ (統計APIエクスプローラ)
@@ -114,8 +121,8 @@ ANDROID_HOME=$HOME/Android/sdk .venv/bin/flet build apk --yes   # APK (→ build
 
 ```bash
 cd statdb_app
-~/development/flutter/bin/flutter analyze
-~/development/flutter/bin/flutter build web --base-href /Statdb/
+~/flutter/bin/flutter analyze
+~/flutter/bin/flutter build web --base-href /Statdb/
 # → generate.py が build/web を public/Statdb/ に取り込む
 ```
 
@@ -132,17 +139,16 @@ cd statdb_app
 
 数値の検証はビルド時 assert (build_data.py / generate.py 内) が兼ねる。
 
-## 7. デプロイ
+## 7. 配置
 
 → [DEPLOY.md](DEPLOY.md)。要点だけ:
 
 ```bash
-./deploy.py --dry-run    # アップロード内容の確認
-./deploy.py              # 本番 (プロジェクト: ecitizen、本番URLは https://ecitizen.jp)
-./deploy.py --branch preview   # プレビューURLで確認
+rsync -a --delete public/ deb2:/srv/ecitizen/www/
 ```
 
-デプロイは**ユーザー自身が実行する** (運用ルール)。
+Caddy のサイトは `deb2/make_caddy.py` が `public/` から作る。
+Cloudflare の画面と DNS は**運営者が触る**。
 
 ## 8. サイト設定 (config.json、任意)
 
@@ -172,5 +178,6 @@ cd statdb_app
 | fetch_statdb.py で `secrets.json が見つかりません` | §1 の secrets.json を作成 |
 | ビルドが「チャート用フォントが見つかりません」で停止 | `sudo apt install fonts-morisawa-bizud-gothic` (§1) |
 | Flet デスクトップが起動しない | `pip install "flet[all]"` (flet だけでは desktop/web が入らない) |
-| Statdb 実機でデータ読込エラー | サイト未デプロイ。§7 でデプロイするか `ECITIZEN_STATDB_DATA` をローカルに向ける |
-| デプロイが 401/403 | DEPLOY.md §5 (トークン権限・アカウントID) |
+| Statdb 実機でデータ読込エラー | サイトに `/Statdb/data/` が無い。§7 で配置するか `ECITIZEN_STATDB_DATA` をローカルに向ける |
+| 配置したのに `/Statdb/data/` などが古い | 1日のキャッシュ。DEPLOY.md §5 |
+| `fetch_statdb.py` が時間切れ | 自動で3回まで試す。それでも残った分は表示される `--codes` で取り直す |

@@ -24,18 +24,13 @@
     "use_new_terminal": true
   },
   {
-    "label": "デプロイ: dry-run (確認のみ)",
-    "command": "./deploy.py --dry-run",
+    "label": "配置: 変わる数を見る (置かない)",
+    "command": "rsync -a --delete --dry-run --stats public/ deb2:/srv/ecitizen/www/",
     "cwd": "$ZED_WORKTREE_ROOT"
   },
   {
-    "label": "デプロイ: 本番 (https://ecitizen.jp)",
-    "command": "./deploy.py",
-    "cwd": "$ZED_WORKTREE_ROOT"
-  },
-  {
-    "label": "デプロイ: プレビューURL",
-    "command": "./deploy.py --branch preview",
+    "label": "配置: 本番 deb2 (https://ecitizen.jp)",
+    "command": "rsync -a --delete public/ deb2:/srv/ecitizen/www/",
     "cwd": "$ZED_WORKTREE_ROOT"
   },
   {
@@ -71,12 +66,12 @@
   },
   {
     "label": "Statdb: Flutter Web ビルド (public/Statdb 用)",
-    "command": "$HOME/development/flutter/bin/flutter build web --base-href /Statdb/",
+    "command": "$HOME/flutter/bin/flutter build web --base-href /Statdb/",
     "cwd": "$ZED_WORKTREE_ROOT/statdb_app"
   },
   {
     "label": "Statdb: Flutter analyze",
-    "command": "$HOME/development/flutter/bin/flutter analyze",
+    "command": "$HOME/flutter/bin/flutter analyze",
     "cwd": "$ZED_WORKTREE_ROOT/statdb_app"
   }
 ]

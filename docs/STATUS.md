@@ -21,8 +21,12 @@
 - [x] Phase 3 (一部): Ssds 都道府県ランキング (社会・人口統計体系26表、
       5,356項目×47都道府県。トップ+分野別カタログ26+県別1,222+項目別5,356ページ。
       DESIGN.md §21)
-- [ ] Phase 3 (残り): CPI / Sac / Lg / Aging2015 / Young2015 / Migration 系
-- [ ] Phase 4: 静的コンテンツ・Statdb (**Flutter に決定 K13、Web + PC + スマホの
+- [ ] Phase 3 (残り): Lg (市町村の統計) / Aging2015 / Young2015 / Migration 系
+- [x] 市町村マップ検索 `/Lg/Map` (2026-12-29。国土数値情報 N03 → `data/map/` → SVG。
+      Google マップは使わない)
+- [x] Statdb Web 版をサイトに入れた (2026-12-29。`/Statdb/`、カタログ `/Statdb/data/`、
+      AI 向けの案内 `/llms.txt`)。カタログは 2026-12-29 取得、298統計・235,281表
+- [ ] Phase 4 (残り): Statdb のネイティブ版 (**Flutter に決定 K13、Web + PC + スマホの
       マルチプラットフォーム展開。仕様書 = DESIGN.md §17**。
       未決 D6: 統計表実データの扱い / D7: ネイティブ版の配布方法。
       データ契約 = DATA_CONTRACT.md §2.9)
@@ -34,4 +38,6 @@
       /io/ /excel-vba/ (旧Razorから本文抽出して移植。/Search は廃止APIのため
       移植せず、ヘッダーの検索フォームで代替)
 - [x] Phase 5 (一部): 404.html、sitemap.xml (全ページ自動生成)
-- [ ] Phase 5 (残り): 本番切替 (カスタムドメイン割り当て。DEPLOY.md §4)
+- [x] 配信先を Cloudflare Pages から deb2 (自前のサーバー、Caddy) に変更し、
+      旧 URL の転送ごと配置 (2026-12-28。DEPLOY.md)
+- [ ] Phase 5 (残り): 本番切替 (DNS を deb2 に向ける。DEPLOY.md §5)

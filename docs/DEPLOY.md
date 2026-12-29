@@ -1,159 +1,87 @@
-# デプロイマニュアル (Cloudflare Pages + cf-publish)
+# 配置の手順 (deb2)
 
-ecitizen の `public/` を [cf-publish](https://github.com/aiseed-dev/cf-publish)
-で Cloudflare Pages にデプロイする手順。wrangler (Node.js) は不要。
+ecitizen.jp は、自前のサーバー **deb2** の Caddy が `public/` の中身を
+そのまま配る。前に Cloudflare が入る (DNS とキャッシュ)。
 
-## 1. 事前準備 (最初の1回だけ)
+2026-12-28 までの手順は Cloudflare Pages (`deploy.py`、cf-publish) だった。
+いまは使わない。前の手順書は `git show 25e86b4c:docs/DEPLOY.md` で読める。
 
-### 1.1 API トークンの作成
+| 物 | deb2 での場所 | 元 |
+|----|---------------|----|
+| ページ | `/srv/ecitizen/www/` (所有者 dev) | `public/` |
+| Caddy のサイト | `/etc/caddy/sites/ecitizen.jp.caddy` | `deb2/ecitizen.jp.caddy` |
+| 証明書 (自己署名) | `/etc/caddy/certs/ecitizen.jp.{pem,key}` | — |
+| アクセスの記録 | `/var/log/caddy/ecitizen-access.log` | — |
 
-1. [dash.cloudflare.com](https://dash.cloudflare.com/) にログイン
-2. 右上のアイコン → **My Profile** → **API Tokens** → **Create Token**
-3. **Create Custom Token** で以下を設定
-   - Token name: `cf-publish` など任意
-   - Permissions: **Account / Cloudflare Pages / Edit** (これ1つだけでよい)
-4. 作成されたトークンをコピー (この画面でしか表示されない)
+deb2 の Caddy はほかのサイトも配っている。ecitizen の分だけを触る。
 
-### 1.2 アカウント ID の確認
-
-ダッシュボードで任意のドメインを開いた右下、または
-**Workers & Pages** の Overview 右側に **Account ID** が表示される。
-
-### 1.3 認証情報の保存
-
-`~/.config/cloudflare/pages.env` に保存する (git 管理外の場所なので安全):
+## 1. ビルド
 
 ```bash
-mkdir -p ~/.config/cloudflare
-cat > ~/.config/cloudflare/pages.env <<'EOF'
-CLOUDFLARE_API_TOKEN=ここにトークン
-CLOUDFLARE_ACCOUNT_ID=ここにアカウントID
-EOF
-chmod 600 ~/.config/cloudflare/pages.env
+python build_data.py         # data/ を更新した時だけ
+python generate.py --clean   # public/ を作る
 ```
 
-環境変数 `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` を直接設定してもよい
-(環境変数が優先される)。
+- `public/Statdb/` には `statdb_app/build/web` (Flutter Web 版) と
+  `data/statdb/` (カタログ) が入る。どちらも git 管理外なので、
+  新しい PC では [MANUAL.md](MANUAL.md) §2 と §5.2 で先に作る
+- 広告と GA4 の番号は `config.json` (git 管理外、MANUAL.md §8)。
+  無いままビルドすると広告の無いサイトになる
 
-### 1.4 cf-publish のインストール確認
-
-このリポジトリの `.venv` にはローカルの `../cf-publish` が editable install
-済み (`pip install -e ../cf-publish`)。cf-publish 側のコードを修正すると
-そのまま反映される。確認:
+## 2. ページを置く
 
 ```bash
-.venv/bin/cf-publish --version
+rsync -a --delete --dry-run --stats public/ deb2:/srv/ecitizen/www/   # 変わる数を見る
+rsync -a --delete public/ deb2:/srv/ecitizen/www/
 ```
 
-## 2. デプロイ手順
+ページだけなら Caddy の再読み込みは要らない。
 
-### 2.1 サイトのビルド (未ビルドまたはデータ更新時)
+## 3. Caddy のサイトを替える
+
+`public/_redirects` かページの置き場所 (フォルダー) が変わった時だけ。
 
 ```bash
-. .venv/bin/activate
-python build_data.py         # 取得層 (data/ 更新時のみ)
-python generate.py --clean   # 描画層 → public/ (フルビルド 5〜15分)
+python3 deb2/make_caddy.py > deb2/ecitizen.jp.caddy   # ビルドの後に
+git diff deb2/ecitizen.jp.caddy                       # 変わっていなければここまで
+scp deb2/ecitizen.jp.caddy deb2:/tmp/
 ```
 
-Statdb の Flutter Web 版を含める場合は先に
-`cd statdb_app && flutter build web --base-href /Statdb/`
-(generate.py が `statdb_app/build/web` を public/Statdb/ に取り込む)。
-
-### 2.2 ドライラン (アップロード内容の確認。デプロイはされない)
+deb2 で (前のファイルを残し、検査が通ってから読み込む):
 
 ```bash
-./deploy.py --dry-run
+sudo cp -p /etc/caddy/sites/ecitizen.jp.caddy /root/ecitizen.jp.caddy.bak
+sudo install -m 644 /tmp/ecitizen.jp.caddy /etc/caddy/sites/ecitizen.jp.caddy
+sudo -u caddy caddy validate --config /etc/caddy/Caddyfile
+sudo systemctl reload caddy
 ```
 
-- ファイル数・ユニーク数と「would upload ...」の一覧が表示される
-- プロジェクト未作成の場合は「would create」と表示される
-- 2回目以降は変更ファイルだけが対象になる (コンテンツハッシュ方式)
+`validate` が通らなければ、reload せずに前のファイルへ戻す。
 
-### 2.3 本番デプロイ
+## 4. 確かめる
+
+DNS を通さず deb2 を直に見る (`DEB2` は deb2 の IP アドレス。証明書が
+自己署名なので `-k` が要る):
 
 ```bash
-./deploy.py
+curl -skI --resolve ecitizen.jp:443:$DEB2 https://ecitizen.jp/ | head -1
+curl -sk --resolve ecitizen.jp:443:$DEB2 https://ecitizen.jp/Statdb/data/catalog.json | head -c 40
+curl -skI --resolve ecitizen.jp:443:$DEB2 https://ecitizen.jp/x-12-arima/win-x-12/ | grep -i location
 ```
 
-- プロジェクト名は `ecitizen` (deploy.py 内で指定)。初回は自動作成される
-- 完了すると `https://<デプロイID>.ecitizen.pages.dev` の URL が表示される
-- **本番 URL は `https://ecitizen.jp`** (現行どおり。§4 のカスタムドメイン
-  割り当て後に branch=main のデプロイが ecitizen.jp で配信される。
-  割り当て前の確認は `https://ecitizen.pages.dev` で行う)
+ブラウザーで見る所: `/`、`/Population/City/01100/`、`/Lg/Map`、`/Statdb/`。
 
-### 2.4 プレビューデプロイ (本番に影響しない確認用)
+`/contacts/` の 404 は正しい (お問い合わせフォームは廃止、K2)。
 
-```bash
-./deploy.py --branch preview
-```
+## 5. Cloudflare と DNS
 
-`main` 以外のブランチ名を指定するとプレビュー URL
-(`https://preview.ecitizen.pages.dev`) に配信される。
+設定の画面は運営者が触る。
 
-### 2.5 その他のオプション
-
-deploy.py のオプション:
-
-| オプション | 意味 |
-|-----------|------|
-| `--dry-run` | アップロード内容の表示のみ (デプロイしない) |
-| `--branch BRANCH` | main=本番、それ以外はプレビューURL |
-| `--exclude 'パターン'` | fnmatch でファイルを除外 (繰り返し指定可) |
-
-cf-publish の CLI を直接使うと `--no-create` / `--quiet` / `--json` も使える:
-
-```bash
-.venv/bin/cf-publish public --project ecitizen --json
-```
-
-## 3. デプロイ後の確認
-
-```bash
-# トップと主要ページ
-curl -sI https://ecitizen.pages.dev/ | head -1
-curl -sI https://ecitizen.pages.dev/Population/City/01100/ | head -1
-
-# _redirects の動作 (旧X-12記事 → アーカイブ 301)
-curl -sI https://ecitizen.pages.dev/x-12-arima/win-x-12/ | grep -i location
-
-# Statdb SPA フォールバックとデータ
-curl -sI https://ecitizen.pages.dev/Statdb/ | head -1
-curl -sI https://ecitizen.pages.dev/Statdb/data/catalog.json | head -1
-```
-
-ブラウザでの確認ポイント:
-- `/Population/City/01100/` — グラフ (SVG) とフォント (BIZ UD) の表示
-- `/Statdb/` — Flutter Web 版統計APIエクスプローラの起動とカタログ表示
-- `/x-12-arima/` — 季節調整セクション
-- `/Population/Census2010/` — セル色分け
-
-Statdb がデプロイされると、ネイティブアプリ (Flet 版 APK 等) も
-`https://ecitizen.jp/Statdb/data/` からデータを取得できるようになる
-(カスタムドメイン設定後。それまでは pages.dev ドメイン)。
-
-## 4. カスタムドメイン (ecitizen.jp) の割り当て
-
-本番切替 (Phase 5) の時に実施:
-
-1. ダッシュボード → **Workers & Pages** → `ecitizen` プロジェクト →
-   **Custom domains** → **Set up a custom domain**
-2. `ecitizen.jp` (と `www.ecitizen.jp`) を追加
-3. DNS が Cloudflare 管理なら CNAME が自動設定される
-
-## 5. トラブルシューティング
-
-| 症状 | 対処 |
-|------|------|
-| `set CLOUDFLARE_API_TOKEN ...` エラー | §1.3 の認証情報ファイルを確認。環境変数が空文字で設定されていると上書きされるので `env \| grep CLOUDFLARE` も確認 |
-| 401/403 エラー | トークンの権限が「Cloudflare Pages: Edit」になっているか、Account ID が正しいか確認 |
-| 429 (rate limit) | cf-publish が自動リトライする。頻発する場合は時間を置く |
-| ファイル数・サイズ超過 | プリフライトで検出される。上限は 20,000ファイル / 25MiB per file。現状は約6,200ファイル・最大11MBで余裕あり |
-| デプロイされたのに反映されない | Pages の CDN キャッシュ。`_headers` の Cache-Control (人口系JSON=1日) を確認。強制リロード (Ctrl+Shift+R) で確認 |
-
-## 6. 運用メモ
-
-- デプロイは**ユーザー自身が実行する** (このプロジェクトの運用ルール)
-- `public/` は git 管理外。デプロイ前に必ずローカルでフルビルドする
-- コンテンツハッシュのキャッシュは wrangler と共有されるため、
-  wrangler (`wrangler pages deploy public/`) に切り替えても再アップロードは
-  発生しない
+- SSL/TLS は「フル」(証明書が自己署名のため。「フル (厳密)」では開けない)
+- 「常に HTTPS を使用」(Always Use HTTPS) を**オン**。deb2 は 80 番を開けて
+  いないので、オフのままだと `http://ecitizen.jp/` で来た人が開けない
+- `ecitizen.jp` と `www` の A レコードを deb2 の外側の IP アドレスに向け、
+  プロキシ (オレンジの雲) は入れておく
+- `/Statdb/data/*`、`/css/*`、画像、人口の JSON は 1 日のキャッシュ、
+  ほかは `no-cache` を Caddy が付ける。急いで替えたい時は
+  Cloudflare の画面でキャッシュを消す

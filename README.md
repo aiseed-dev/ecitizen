@@ -5,15 +5,17 @@
 高速に探せる**統計APIエクスプローラ** (Web / PC / スマホアプリ)。
 
 15年運営した ASP.NET の動的サイトを「**静的サイト + Python による
-ビルド時生成**」に移行したもので、実行時にはサーバーもデータベースも
-外部 API も使わない。
+ビルド時生成**」に移行したもので、実行時にはデータベースも
+外部 API も使わず、ファイルを配るだけ。
 
 ## 特徴
 
-- **完全静的**: 1,741市町村 × 35年分の人口ページ約13,000ファイルを
+- **完全静的**: 1,741市町村 × 35年分の人口ページ約15,000ファイルを
   ビルド時に生成。チャートは matplotlib の SVG (テキスト保持)
 - **データ同梱**: 確定した歴史統計 (国勢調査 1980–2015 等) は
   `data/legacy/` に git 管理で同梱 — clone するだけでビルドできる
+- **市町村の地図**: 国土数値情報の行政区域から作った境界を SVG で描く
+  ([ecitizen.jp/Lg/Map](https://ecitizen.jp/Lg/Map))。外の地図サービスは使わない
 - **外部 API はローカルバッチだけ**: e-Stat 等の取得は `tools/` の
   スクリプトで行い、成果物をスナップショットとして凍結する
 - **アプリも同じスナップショットを参照**: Flutter 版 (Web/PC/スマホ) と
@@ -26,8 +28,8 @@ git clone https://github.com/aiseed-dev/ecitizen.git && cd ecitizen
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 
-python build_data.py            # data/ に中間 JSON を生成 (約1分)
-python generate.py --clean      # public/ にサイト一式を生成 (5〜15分)
+python build_data.py            # data/ に中間 JSON を生成 (約11秒)
+python generate.py --clean      # public/ にサイト一式を生成 (約3分半)
 python -m http.server 5012 --directory public
 # → http://localhost:5012/
 ```
@@ -42,7 +44,7 @@ python -m http.server 5012 --directory public
 | [docs/MANUAL.md](docs/MANUAL.md) | 運用マニュアル (セットアップ・ビルド・デプロイ・トラブル対応) |
 | [docs/DESIGN.md](docs/DESIGN.md) | 設計書 (設計方針と各機能の設計) |
 | [docs/DATA_CONTRACT.md](docs/DATA_CONTRACT.md) | データ契約 (中間 JSON のスキーマ) |
-| [docs/DEPLOY.md](docs/DEPLOY.md) | デプロイ手順 (Cloudflare Pages + cf-publish) |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | 配置の手順 (自前のサーバー deb2 の Caddy) |
 | [docs/STATUS.md](docs/STATUS.md) | 実装状況 (フェーズ別チェックリスト) |
 | [tools/README.md](tools/README.md) | 外部データ取得ツール一覧 |
 
