@@ -71,9 +71,9 @@ REDIRECTS = """\
 /Population/Young2015* /Population/Young2020/ 301
 /population/Aging2015* /Population/Aging2020/ 301
 /population/Young2015* /Population/Young2020/ 301
-# The map search is not carried over (no Google Maps), nor the short page at /Lc
-/Lg* /Lc/Mame/ 301
-/lg* /Lc/Mame/ 301
+# 302 for /Lg: a map without Google Maps is to come at this address. The short page at /Lc is not carried over
+/Lg* /Lc/Mame/ 302
+/lg* /Lc/Mame/ 302
 /Lc /Lc/Mame/ 301
 /Lc/ /Lc/Mame/ 301
 # The migration pages showed only zeros on the old site, and are not carried over
