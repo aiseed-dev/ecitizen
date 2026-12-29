@@ -5,6 +5,10 @@ e-Stat getStatsList から統計名一覧と統計コード別の統計表一覧
 data/statdb/ にスナップショットを生成する。前回スナップショットがあれば
 差分検出 (旧 ChangeInfo 相当) を行い latest.json に追記する。
 
+先に全部を data/raw/statdb/ に取り (約25分)、そのあと一度に data/statdb/ を作る。
+取得の途中で止めても data/statdb/ は変わらない。取得に失敗した統計は前回の一覧を
+残して最後にコードを表示するので、--codes でその分だけ取り直す。
+
 usage:
   python tools/fetch_statdb.py                 # 全統計コード
   python tools/fetch_statdb.py --codes 00200521 00200502   # 指定コードのみ (開発用)
@@ -75,22 +79,36 @@ def fetch_catalog(client: EstatClient | None, use_raw: bool) -> list:
     return entries
 
 
-def fetch_table_list(client: EstatClient | None, entry: dict, use_raw: bool) -> list | None:
-    """統計コード1件分の統計表一覧。旧 StatsList.GetStatsList()。
+def raw_list_path(entry: dict) -> Path:
+    return RAW_DIR / f"list_{KIND_PREFIX[entry['kind']]}{entry['id']}.json"
 
-    status 1 (0件) は空リスト。取得失敗は None (既存スナップショットを残す)。
+
+def download_table_list(client: EstatClient, entry: dict) -> bool:
+    """統計コード1件分の生レスポンスを data/raw/statdb/ に置く。失敗なら False。"""
+    kind, code = entry["kind"], entry["id"]
+    try:
+        body = client.get_stats_list_body(statsCode=code, searchKind=kind)
+    except Exception as e:  # ネットワーク断等。1コードの失敗で全体を止めない
+        print(f"  取得失敗 {code} (kind{kind}): {e}", file=sys.stderr)
+        return False
+    if body["RESULT"]["STATUS"] not in (0, 1):
+        print(f"  API エラー {code} (kind{kind}): {body['RESULT']}", file=sys.stderr)
+        return False
+    write_json(raw_list_path(entry), body)
+    return True
+
+
+def parse_table_list(entry: dict) -> list | None:
+    """生レスポンスを統計表一覧にする。旧 StatsList.GetStatsList()。
+
+    status 1 (0件) は空リスト。読めないものは None (既存スナップショットを残す)。
     """
     kind, code = entry["kind"], entry["id"]
-    raw_path = RAW_DIR / f"list_{KIND_PREFIX[kind]}{code}.json"
-    if use_raw and raw_path.exists():
-        body = json.loads(raw_path.read_text(encoding="utf-8"))
-    else:
-        try:
-            body = client.get_stats_list_body(statsCode=code, searchKind=kind)
-        except Exception as e:  # ネットワーク断等。1コードの失敗で全体を止めない
-            print(f"  取得失敗 {code} (kind{kind}): {e}", file=sys.stderr)
-            return None
-        write_json(raw_path, body)
+    raw_path = raw_list_path(entry)
+    if not raw_path.exists():
+        print(f"  キャッシュなし {code} (kind{kind})", file=sys.stderr)
+        return None
+    body = json.loads(raw_path.read_text(encoding="utf-8"))
 
     status = body["RESULT"]["STATUS"]
     if status == 1:  # 該当データなし
@@ -99,11 +117,21 @@ def fetch_table_list(client: EstatClient | None, entry: dict, use_raw: bool) -> 
         print(f"  API エラー {code} (kind{kind}): {body['RESULT']}", file=sys.stderr)
         return None
 
+    next_key = body["DATALIST_INF"].get("RESULT_INF", {}).get("NEXT_KEY")
+    if next_key:  # 1回の上限 10万表を超えた。続きを取る処理はまだ無い
+        print(f"  続きあり {code} (kind{kind}): NEXT_KEY={next_key}", file=sys.stderr)
+        return None
+
     infs = body["DATALIST_INF"]["TABLE_INF"]
     if isinstance(infs, dict):
         infs = [infs]
     rows = []
+    seen = set()
     for t in infs:
+        # 集計地域 (全国・都道府県など) が複数ある表は、その数だけ同じ ID の行が返る
+        if t["@id"] in seen:
+            continue
+        seen.add(t["@id"])
         title = t.get("TITLE", "")
         if isinstance(title, dict):
             no = str(title.get("@no", "-"))
@@ -158,8 +186,6 @@ def detect_changes(entry: dict, new_rows: list, old_rows: list,
                 found = p
                 break
         if found is None:
-            if counter[0] > 999:
-                return
             latest_id = now_id_base + f"{counter[0]:03d}"
             counter[0] += 1
             found = {"stat": {"id": latest_id, "stat_code": entry["id"],
@@ -196,6 +222,11 @@ def main() -> None:
     args = ap.parse_args()
 
     client = None if args.use_raw else EstatClient.from_secrets()
+    failures = set()
+
+    def label(e: dict) -> str:
+        return KIND_PREFIX[e["kind"]] + e["id"]
+
     now = datetime.datetime.now()
     today = now.strftime("%Y-%m-%d")
 
@@ -209,6 +240,14 @@ def main() -> None:
         targets = [e for e in catalog if e["id"] in args.codes]
         print(f"対象を {len(targets)} 件に限定")
 
+    # 取得だけを先に済ませる。ここで止まっても data/statdb/ は元のまま
+    if not args.use_raw:
+        for i, entry in enumerate(targets, 1):
+            if not download_table_list(client, entry):
+                failures.add(label(entry))
+            if i % 10 == 0 or i == len(targets):
+                print(f"  取得 {i}/{len(targets)}", flush=True)
+
     list_dir = OUT_DIR / "list"
     latest_path = OUT_DIR / "latest.json"
     latest = (json.loads(latest_path.read_text(encoding="utf-8"))
@@ -217,11 +256,12 @@ def main() -> None:
     now_id_base = now.strftime("%Y%m%d%H%M")
     counter = [0]
 
-    fetched = empty = failed = 0
-    for i, entry in enumerate(targets, 1):
-        rows = fetch_table_list(client, entry, args.use_raw)
+    fetched = empty = 0
+    for entry in targets:
+        # 失敗した統計の古いキャッシュは読まない (前回の一覧を残す)
+        rows = None if label(entry) in failures else parse_table_list(entry)
         if rows is None:
-            failed += 1
+            failures.add(label(entry))
             continue
         list_path = list_dir / f"{KIND_PREFIX[entry['kind']]}{entry['id']}.json"
         if list_path.exists():
@@ -233,16 +273,25 @@ def main() -> None:
         fetched += 1
         if not rows:
             empty += 1
-        if i % 50 == 0:
-            print(f"  {i}/{len(targets)}")
 
-    write_json(OUT_DIR / "catalog.json", {"fetched_at": today, "stats": catalog})
+    # 取得日: 一部だけの取り直しでは前の日付のまま。キャッシュからなら、それを取った日
+    catalog_path = OUT_DIR / "catalog.json"
+    fetched_at = datetime.date.fromtimestamp(
+        (RAW_DIR / "namelist_1.json").stat().st_mtime).isoformat()
+    if args.codes and catalog_path.exists():
+        fetched_at = json.loads(catalog_path.read_text(encoding="utf-8"))["fetched_at"]
+    write_json(catalog_path, {"fetched_at": fetched_at, "stats": catalog})
     write_json(latest_path, latest)
     n_tables = sum(
         len(json.loads(p.read_text(encoding="utf-8")))
         for p in list_dir.glob("*.json"))
-    print(f"統計表一覧 {fetched} コード (うち0件 {empty}、失敗 {failed}) / "
+    print(f"統計表一覧 {fetched} コード (うち0件 {empty}、失敗 {len(failures)}) / "
           f"統計表 合計 {n_tables:,} 件 / 更新情報 +{len(latest) - n_before} 件")
+    if failures:
+        codes = sorted({f.removeprefix("T") for f in failures})
+        print(f"失敗した統計: {' '.join(sorted(failures))}\n"
+              f"取り直し: python tools/fetch_statdb.py --codes {' '.join(codes)}")
+        sys.exit(1)
 
 
 if __name__ == "__main__":

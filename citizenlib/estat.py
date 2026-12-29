@@ -9,8 +9,10 @@ appId は `secrets.json` から読む (形式: {"estat_app_id": "xxxx..."})。
     tables = client.get_stats_list(searchWord="国勢調査 令和2年 人口等基本集計")
     data = client.get_stats_data(statsDataId="0003xxxxxx")
 """
+import http.client
 import json
 import os
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -33,9 +35,12 @@ class EstatError(RuntimeError):
 
 
 class EstatClient:
-    def __init__(self, app_id: str, min_interval: float = 0.3):
+    def __init__(self, app_id: str, min_interval: float = 0.3,
+                 timeout: float = 180, retries: int = 3):
         self.app_id = app_id
         self.min_interval = min_interval
+        self.timeout = timeout  # 1万表を超える統計の一覧は、返り始めるまで30秒以上かかる
+        self.retries = retries
         self._last_request = 0.0
 
     @classmethod
@@ -56,22 +61,31 @@ class EstatClient:
         return cls(app_id)
 
     def _get(self, endpoint: str, params: dict) -> dict:
-        # WeatherStatic/旧サイト踏襲: 常識的な間隔でアクセスする (§12)
-        wait = self.min_interval - (time.monotonic() - self._last_request)
-        if wait > 0:
-            time.sleep(wait)
+        """JSON を取得する。通信の失敗と 5xx は間をあけてやり直す。"""
         query = dict(params)
         query["appId"] = self.app_id
         url = f"{API_BASE}/{endpoint}?{urllib.parse.urlencode(query)}"
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-        try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                body = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.URLError as e:
-            raise EstatError(f"e-Stat API 呼び出し失敗 ({endpoint}): {e}") from e
-        finally:
-            self._last_request = time.monotonic()
-        return body
+        for attempt in range(1, self.retries + 1):
+            # WeatherStatic/旧サイト踏襲: 常識的な間隔でアクセスする (§12)
+            wait = self.min_interval - (time.monotonic() - self._last_request)
+            if wait > 0:
+                time.sleep(wait)
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                    return json.loads(resp.read().decode("utf-8"))
+            # OSError は URLError と読み取り中の TimeoutError を、
+            # ValueError は途中で切れた JSON を含む
+            except (OSError, http.client.HTTPException, ValueError) as e:
+                refused = isinstance(e, urllib.error.HTTPError) and e.code < 500
+                if refused or attempt == self.retries:
+                    raise EstatError(
+                        f"e-Stat API 呼び出し失敗 ({endpoint}): {e}") from e
+                print(f"  {endpoint}: {e} — やり直し {attempt}/{self.retries - 1}",
+                      file=sys.stderr)
+                time.sleep(10 * attempt)
+            finally:
+                self._last_request = time.monotonic()
 
     def get_stats_list(self, **params) -> dict:
         """統計表情報取得 (getStatsList)。統計表IDの検索に使う。"""

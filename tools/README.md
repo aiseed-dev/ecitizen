@@ -10,7 +10,7 @@
 
 | ツール | 取得元 | appId | 出力 | 実行タイミング |
 |--------|--------|:-----:|------|---------------|
-| `fetch_statdb.py` | e-Stat API (getStatsList) | 要 | `data/statdb/` (スナップショット+差分) | 随時 (カタログ更新) |
+| `fetch_statdb.py` | e-Stat API (getStatsList) | 要 | `data/statdb/` (スナップショット+差分) | 随時 (カタログ更新。約300の統計を順に取る) |
 | `fetch_ssds.py` | e-Stat API (getStatsData) | 要 | `data/raw/ssds/` → `data/ssds/` | 社会・人口統計体系の年次更新時 |
 | `fetch_cpi.py` | e-Stat API (getStatsData) | 要 | `data/cpi.json` | CPI の月次更新時 |
 | `fetch_sac_lod.py` | e-Stat 統計LOD (SPARQL) | 不要 | `data/masters/municipal_changes.json` (コミット) | 市町村の廃置分合があった時 (年数回) |

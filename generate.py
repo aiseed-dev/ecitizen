@@ -896,8 +896,6 @@ def main() -> None:
     print(f"HTML {n_html} / CityData {n_json} / CityList {n_list} / "
           f"CityPyramid {n_pyramid} / Prefecture {n_pref} / PrefPyramid {n_pref_pyramid} / "
           f"Country {n_country} / 総ファイル数 {n_files}")
-    if n_files > 15000:
-        print(f"警告: ファイル数 {n_files} — Cloudflare Pages の上限 20,000 に接近 (DESIGN.md §9.1)")
 
 
 if __name__ == "__main__":

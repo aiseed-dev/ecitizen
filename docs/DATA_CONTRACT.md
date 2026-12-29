@@ -346,7 +346,9 @@ Flutter SPA が fetch で読む。**キー名は snake_case に正規化する**
 #### `list/{code}.json` / `list/T{code}.json` / `list/C00200502.json` — 統計表一覧
 
 kind1 は `{code}.json`、kind2 は `T{code}.json`、kind3 は `C{code}.json`
-(旧 statsList ディレクトリの命名を踏襲)。フラットな配列で、階層ツリーは
+(旧 statsList ディレクトリの命名を踏襲)。1つの表は1行 (e-Stat は集計地域が複数ある表を同じ ID の
+複数行で返すので、まとめる。2026-07-06 の版まではそのまま入っていた)。
+フラットな配列で、階層ツリーは
 クライアント (Flutter) が `statics` を空白分割して構築する (旧 StatsClass
 .GetStatsClass と同じロジック)。
 
@@ -366,7 +368,7 @@ kind1 は `{code}.json`、kind2 は `T{code}.json`、kind3 は `C{code}.json`
 
 #### `latest.json` — 更新情報 (旧 latestStats.json)
 
-差分検出 (旧 ChangeInfo の移植) で追記される。`update_type`:
+差分検出 (旧 ChangeInfo の移植) で追記される。e-Stat から消えた表は載らない。`update_type`:
 0=新規(取得日公開)、1=公開日変更(取得日公開)、2=新規、3=公開日変更、
 4=属性変更 (0/1 は公開日が取得当日のもの。旧実装の datetimetype と同じ)。
 
