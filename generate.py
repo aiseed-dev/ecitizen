@@ -71,9 +71,11 @@ REDIRECTS = """\
 /Population/Young2015* /Population/Young2020/ 301
 /population/Aging2015* /Population/Aging2020/ 301
 /population/Young2015* /Population/Young2020/ 301
-# 302 for /Lg: a map without Google Maps is to come at this address. The short page at /Lc is not carried over
-/Lg* /Lc/Mame/ 302
-/lg* /Lc/Mame/ 302
+# The short pages at /Lg and /Lc are not carried over
+/Lg /Lg/Map 301
+/Lg/ /Lg/Map 301
+/lg /Lg/Map 301
+/lg/ /Lg/Map 301
 /Lc /Lc/Mame/ 301
 /Lc/ /Lc/Mame/ 301
 # The migration pages showed only zeros on the old site, and are not carried over
@@ -92,6 +94,8 @@ REDIRECTS = """\
 
 HEADERS = """\
 # 人口系データは確定済みのため長期キャッシュ
+/Lg/Map/data/*
+  Cache-Control: public, max-age=86400
 /Population/CityData/*
   Cache-Control: public, max-age=86400
 /Population/CityList/*
@@ -442,7 +446,7 @@ def build_sitemap() -> None:
     for p in sorted(PUBLIC.rglob("index.html")):
         rel = p.parent.relative_to(PUBLIC).as_posix()
         # The old site, and the links in the pages, have no slash below these sections
-        bare = rel.count("/") and rel.split("/")[0] in ("Population", "Ssds", "Lc", "sac")
+        bare = rel.count("/") and rel.split("/")[0] in ("Population", "Ssds", "Lc", "Lg", "sac")
         rel = "" if rel == "." else rel if bare else rel + "/"
         urls.append(f"  <url><loc>https://ecitizen.jp/{rel}</loc></url>")
     body = ('<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -514,6 +518,14 @@ def build_lc(ctx_common: dict) -> None:
                        ctx, mame_list=mame_list, body=body, q_title=m["title"],
                        current=m["id"], page_title=f"{m['title']} - 市町村の豆知識")))
     print(f"Lc/Mame 1+{len(mame_list)} ページ")
+
+
+def build_lg(ctx_common: dict) -> None:
+    """市町村マップ検索。地図のデータは tools/build_map.py が作り、git で管理する。"""
+    write_text("Lg/Map/index.html", make_env().get_template("lg/map.html").render(
+        dict(ctx_common, nav_active="lg", page_title="市町村マップ検索 - 統計メモ帳")))
+    shutil.copytree(ROOT / "data" / "map", PUBLIC / "Lg" / "Map" / "data", dirs_exist_ok=True)
+    print("Lg/Map 1 ページ")
 
 
 def build_living(ctx_common: dict) -> None:
@@ -695,6 +707,8 @@ def copy_assets(source: Path) -> None:
         shutil.copy2(wwwroot / "images" / name, PUBLIC / "images" / name)
     for name in ("favicon.ico", "robots.txt"):
         shutil.copy2(wwwroot / name, PUBLIC / name)
+    # For AI: where the catalog of e-Stat and the population JSON are
+    shutil.copy2(ROOT / "assets" / "llms.txt", PUBLIC / "llms.txt")
 
 
 def main() -> None:
@@ -764,6 +778,10 @@ def main() -> None:
         "prefs": masters.PREF_CODE,
     }, args.source)
     build_lc({
+        "config": config, "build_year": args.build_year,
+        "prefs": masters.PREF_CODE,
+    })
+    build_lg({
         "config": config, "build_year": args.build_year,
         "prefs": masters.PREF_CODE,
     })

@@ -25,6 +25,8 @@ Copyright (C) aiseed.dev
 | `data/legacy/App_Data/` | 国勢調査 1980-2015・将来推計・面積・TFR 等の加工済み統計データ | 政府統計の総合窓口 (e-Stat)・総務省統計局。政府標準利用規約 (CC BY 4.0 互換) |
 | `data/legacy/wwwroot/` | 旧サイトの図版・アイコン | aiseed.dev 自作 |
 | `data/masters/` | 市町村名・廃置分合等のマスター | e-Stat 統計LOD + 自作 |
+| `data/map/` | 市町村マップ検索の境界 (形を簡単にし、小さな島を省いた物) | 「国土数値情報(行政区域データ)」(国土交通省) 2026年1月1日時点を加工して作成 (CC BY 4.0) |
+| `data/statdb/` (git 管理外) | 統計表のカタログ | 政府統計の総合窓口 (e-Stat) の API 機能で取得。カタログの内容は国が保証するものではない |
 | `data/raw/` (git 管理外、加工前の取得キャッシュ) | IPSS 将来推計・Eurostat・ONS | IPSS 利用規約 / Eurostat (CC BY 4.0) / ONS (Open Government Licence v3.0) — 各出典の条件のまま |
 
 生成サイト (ecitizen.jp) 上の統計データの利用も同条件

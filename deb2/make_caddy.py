@@ -20,7 +20,7 @@ def redirects(text: str) -> list[str]:
             continue
         src, dst, code = line.split()
         if code == "200":
-            raise SystemExit(f"rewrites are not handled yet: {line}")
+            continue  # the explorer, written by hand below
         if dst.endswith("sid=:splat"):
             continue  # written by hand below: only the 10-digit numbers exist there
         paths = groups.setdefault((dst, code), [])
@@ -39,7 +39,7 @@ def sections() -> list[str]:
     for d in PUBLIC.rglob("*"):
         if d.is_dir():
             rel = d.relative_to(PUBLIC).as_posix()
-            if not re.search(r"(^|/)(_?[A-Z]?\d+|_?[A-Z]\d.*|[A-Z]{1,2}|css|js|images|media)(/|$)", rel):
+            if not re.search(r"(^|/)(_?[A-Z]?\d+|_?[A-Z]\d.*|[A-Z]{1,2}|css|js|images|media|Statdb)(/|$)", rel):
                 found.add("/" + rel)
     return sorted(found, key=lambda p: (-p.count("/"), -len(p), p))
 
@@ -52,11 +52,28 @@ def main() -> None:
     ap.add_argument("--log", default="/var/log/caddy/ecitizen-access.log")
     a = ap.parse_args()
 
+    # The explorer keeps its place after a #, so the old addresses go to the same list there
+    explorer = [
+        '@stats path_regexp stats ^/(?i:statdb/stats(?:index|titlelist))/([0-9]{8})/?$',
+        'redir @stats /Statdb/#/stats/1/{re.stats.1} 302',
+        '@area path_regexp area ^/(?i:statdb/sastats(?:index|titlelist))/([0-9]{8})/?$',
+        'redir @area /Statdb/#/stats/2/{re.area.1} 302',
+        '@latest path /Statdb/LatestInfo /Statdb/LatestInfoSets/*',
+        'redir @latest /Statdb/#/latest 302',
+        "@statdb {",
+        "\tpath /Statdb /Statdb/*",
+        "\tnot path_regexp ^/Statdb/$",
+        "\tnot path /Statdb/data/*",
+        "\tnot file {path}",
+        "}",
+        "redir @statdb /Statdb/ 302",
+    ] if (PUBLIC / "Statdb" / "index.html").exists() else []
     route = [
         "@hidden path /_redirects /_headers",
         "error @hidden 404",
         '@table path_regexp table ^/(?i:statdb/stats(?:data|meta))/([0-9]{10})/?$',
         'redir @table https://www.e-stat.go.jp/dbview?sid={re.table.1} 302',
+        *explorer,
         *redirects((PUBLIC / "_redirects").read_text(encoding="utf-8")),
         "# the old site did not care about case, and links to /population/ and /ssds itself",
         "map {path} {canon} {",
@@ -89,7 +106,7 @@ def main() -> None:
         "\theader -Server",
         *([f"\tlog {{\n\t\toutput file {a.log} {{\n\t\t\troll_size 20mb\n\t\t\troll_keep 5\n\t\t}}\n\t}}"] if a.log else []),
         '\theader ?Cache-Control "no-cache"',
-        "\t@assets path /css/* /js/* /images/* /media/* /favicon.ico /Population/CityData/* /Population/CityList/* /Population/PrefData/* /Population/CountryData/*",
+        "\t@assets path /css/* /js/* /images/* /media/* /favicon.ico /Lg/Map/data/* /Statdb/data/* /Statdb/canvaskit/* /Population/CityData/* /Population/CityList/* /Population/PrefData/* /Population/CountryData/*",
         '\theader @assets Cache-Control "public, max-age=86400"',
         "\troute {",
         *("\t\t" + r for r in route),

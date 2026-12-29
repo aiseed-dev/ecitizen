@@ -1,0 +1,31 @@
+# 統計メモ帳 (ecitizen.jp)
+
+> 日本と世界の公的統計を、静的なページと JSON で配るサイトです。e-Stat の全統計表のカタログ、1980〜2050 年の市区町村別・年齢別の人口、都道府県別の指標があります。API キーは要りません。
+
+## e-Stat の統計表のカタログ
+
+表の中身ではなく、どの表がどこにあるかの一覧です。取得した日は catalog.json の fetched_at にあります。
+
+- [統計の一覧](https://ecitizen.jp/Statdb/data/catalog.json): stats[] に kind (1 = 統計、2 = 小地域・地域メッシュ)、id (政府統計コード 8 桁)、name、gov_org
+- 統計ごとの表の一覧: `https://ecitizen.jp/Statdb/data/list/{id}.json` (kind が 2 のときは `list/T{id}.json`)。各行は id (統計表 ID)、statics (統計名)、no (表番号)、title (表題)、cycle (周期)、sdate (調査年月)、open (公開日)、update (更新日)、num (値の数)
+- 例: [国勢調査](https://ecitizen.jp/Statdb/data/list/00200521.json)、[人口推計](https://ecitizen.jp/Statdb/data/list/00200524.json)
+- 表の中身: `https://www.e-stat.go.jp/dbview?sid={統計表 ID}`、または e-Stat API の getStatsData
+
+## 人口 (国勢調査と、国立社会保障・人口問題研究所の令和 5 年推計)
+
+- 都道府県の市区町村とコード: `https://ecitizen.jp/Population/CityList/{都道府県 2 桁}.json`
+- 市区町村の年齢別人口: `https://ecitizen.jp/Population/CityData/{市区町村コード 5 桁}.json`、ページは `/Population/City/{コード}`
+- 都道府県、国: `/Population/PrefData/{2 桁}.json`、`/Population/CountryData/{国コード}.json`
+
+## 都道府県ランキング (社会・人口統計体系)
+
+- [項目の一覧](https://ecitizen.jp/Ssds)、項目ごとのページは `/Ssds/Indicators/{項目コード}`
+
+## 地図
+
+- [市町村マップ検索](https://ecitizen.jp/Lg/Map): 境界は `/Lg/Map/data/{都道府県 2 桁}.json` (国土数値情報を加工)
+
+## 使用の条件
+
+- 加工済みのデータは CC BY 4.0。元の統計の出典も書いてください: [区分の詳細](https://github.com/aiseed-dev/ecitizen/blob/main/NOTICE.md)
+- 作り方とコード: [github.com/aiseed-dev/ecitizen](https://github.com/aiseed-dev/ecitizen)

@@ -17,6 +17,7 @@
 | `fetch_ipss.py` | 国立社会保障・人口問題研究所 | 不要 | `data/raw/ipss/` | 将来推計人口の改定時のみ (5年に1回程度) |
 | `fetch_eurostat.py` | Eurostat API | 不要 | `data/raw/eurostat/` | EUROPOP 改定・census 更新時 (年1回確認) |
 | `fetch_ons.py` | 英国 ONS | 不要 | `data/raw/ons/` | UK 将来推計の改定時のみ |
+| `build_map.py` | 国土数値情報 行政区域データ (N03) | 不要 | `data/map/` (コミット) | 市町村の境界が変わった時 (元の zip は 766 MB。shapely 2.1 以降と pyshp が要る) |
 | `extract_masters.py` | 旧 eCitizen の C# ソース | — | `data/masters/*.json` (コミット済み) | 再実行不要 (要: 旧リポジトリの checkout) |
 | `find_2020_census_table.py` | e-Stat API | 要 | (標準出力のみ) | 1回限りの調査用。再実行不要 |
 

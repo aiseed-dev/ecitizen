@@ -252,6 +252,26 @@ p code, li code, td code { background: #f0f0f0; padding: 1px 4px; border-radius:
 .archive-body table { border-collapse: collapse; }
 .archive-body table td, .archive-body table th { border: 1px solid var(--border); padding: 2px 6px; }
 
+/* ---- 市町村マップ検索 ---- */
+.map-pick { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 8px 0; align-items: center; }
+.map-pick select { padding: 4px 6px; min-width: 9em; font: inherit; }
+.map-info { min-height: 1.8em; display: flex; flex-wrap: wrap; gap: 2px 16px; align-items: baseline; }
+.map-info strong { font-size: 16px; }
+.map-info span { color: #555555; }
+.map-frame { border: 1px solid #cccccc; border-radius: 4px; background: #f4f8fb; overflow: hidden; }
+#map { display: block; width: 100%; height: min(76vh, 680px); user-select: none; -webkit-user-select: none; }
+#map.zoomed { touch-action: none; cursor: grab; }
+.map-areas path { fill: #cfe3c4; stroke: #6b7d63; stroke-width: 0.8px; vector-effect: non-scaling-stroke; cursor: pointer; }
+.map-areas path:hover { fill: #a9d08e; }
+.map-areas path.nopage { fill: #dddddd; }
+.map-areas path.chosen { fill: #ffd27a; stroke: #b35c00; stroke-width: 2px; }
+.map-labels text { text-anchor: middle; dominant-baseline: central; fill: #222222; pointer-events: none;
+    paint-order: stroke; stroke: #ffffff; stroke-width: 0.22em; stroke-opacity: .75; }
+.map-box { fill: none; stroke: #999999; stroke-width: 1px; vector-effect: non-scaling-stroke; pointer-events: none; }
+.map-buttons { margin-left: auto; display: flex; gap: 4px; }
+.map-buttons button { min-width: 34px; min-height: 32px; padding: 3px 10px; border: 1px solid #aaaaaa; border-radius: 4px; background: #ffffff; color: #333333; font: inherit; cursor: pointer; }
+.map-buttons button:hover { background: #eeeeee; }
+
 /* ---- モバイル ---- */
 @media (max-width: 767px) {
     .nav-toggle { display: block; }
