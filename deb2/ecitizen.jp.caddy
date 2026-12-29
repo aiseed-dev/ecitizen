@@ -32,6 +32,31 @@ ecitizen.jp, www.ecitizen.jp {
 			not file {path}
 		}
 		redir @statdb /Statdb/ 302
+		# the Excel files of the old site are CSV now
+		@xls path_regexp xls ^/(?i:download/population)/([0-9A-Za-z]+)\.xls$
+		redir @xls /Population/Csv/{re.xls.1}.csv 301
+		# the old site had the order of the 2015 ranking in the query
+		@inc {
+			path_regexp inc ^/(?i:population/population2015)(/[0-9]{2})?/?$
+			query order=inc
+		}
+		redir @inc /Population/Population2015{re.inc.1}/inc/ 301
+		@rate {
+			path_regexp rate ^/(?i:population/population2015)(/[0-9]{2})?/?$
+			query order=rate
+		}
+		redir @rate /Population/Population2015{re.rate.1}/rate/ 301
+		@code {
+			path_regexp code ^/(?i:population/population2015)(/[0-9]{2})?/?$
+			query order=code
+		}
+		redir @code /Population/Population2015{re.code.1}/code/ 301
+		@s0 path_regexp s0 ^(?i:/Population/City3d/)([^/]+)/?$
+		redir @s0 /Population/City/{re.s0.1} 301
+		@s1 path_regexp s1 ^(?i:/Population/Prefecture3D/)([^/]+)/?$
+		redir @s1 /Population/Prefecture/{re.s1.1} 301
+		@s2 path_regexp s2 ^(?i:/Population/Country3D/)([^/]+)/?$
+		redir @s2 /Population/Country/{re.s2.1} 301
 		@r0 path /x-12-arima/win-x-12*
 		redir @r0 /x-12-arima/archive/win-x-12/ 301
 		@r1 path /x-12-arima/gdp*
@@ -68,100 +93,106 @@ ecitizen.jp, www.ecitizen.jp {
 		redir @r16 /Population/CityPyramid/04216 301
 		@r17 path /Population/CityPyramid/09367 /Population/CityPyramid/09367/
 		redir @r17 /Population/CityPyramid/09203 301
-		@r18 path /Population/Population2015/01 /Population/Population2015/01/
-		redir @r18 /Population/Population2015/01/popu/ 301
-		@r19 path /Population/Population2015/02 /Population/Population2015/02/
-		redir @r19 /Population/Population2015/02/popu/ 301
-		@r20 path /Population/Population2015/03 /Population/Population2015/03/
-		redir @r20 /Population/Population2015/03/popu/ 301
-		@r21 path /Population/Population2015/04 /Population/Population2015/04/
-		redir @r21 /Population/Population2015/04/popu/ 301
-		@r22 path /Population/Population2015/05 /Population/Population2015/05/
-		redir @r22 /Population/Population2015/05/popu/ 301
-		@r23 path /Population/Population2015/06 /Population/Population2015/06/
-		redir @r23 /Population/Population2015/06/popu/ 301
-		@r24 path /Population/Population2015/07 /Population/Population2015/07/
-		redir @r24 /Population/Population2015/07/popu/ 301
-		@r25 path /Population/Population2015/08 /Population/Population2015/08/
-		redir @r25 /Population/Population2015/08/popu/ 301
-		@r26 path /Population/Population2015/09 /Population/Population2015/09/
-		redir @r26 /Population/Population2015/09/popu/ 301
-		@r27 path /Population/Population2015/10 /Population/Population2015/10/
-		redir @r27 /Population/Population2015/10/popu/ 301
-		@r28 path /Population/Population2015/11 /Population/Population2015/11/
-		redir @r28 /Population/Population2015/11/popu/ 301
-		@r29 path /Population/Population2015/12 /Population/Population2015/12/
-		redir @r29 /Population/Population2015/12/popu/ 301
-		@r30 path /Population/Population2015/13 /Population/Population2015/13/
-		redir @r30 /Population/Population2015/13/popu/ 301
-		@r31 path /Population/Population2015/14 /Population/Population2015/14/
-		redir @r31 /Population/Population2015/14/popu/ 301
-		@r32 path /Population/Population2015/15 /Population/Population2015/15/
-		redir @r32 /Population/Population2015/15/popu/ 301
-		@r33 path /Population/Population2015/16 /Population/Population2015/16/
-		redir @r33 /Population/Population2015/16/popu/ 301
-		@r34 path /Population/Population2015/17 /Population/Population2015/17/
-		redir @r34 /Population/Population2015/17/popu/ 301
-		@r35 path /Population/Population2015/18 /Population/Population2015/18/
-		redir @r35 /Population/Population2015/18/popu/ 301
-		@r36 path /Population/Population2015/19 /Population/Population2015/19/
-		redir @r36 /Population/Population2015/19/popu/ 301
-		@r37 path /Population/Population2015/20 /Population/Population2015/20/
-		redir @r37 /Population/Population2015/20/popu/ 301
-		@r38 path /Population/Population2015/21 /Population/Population2015/21/
-		redir @r38 /Population/Population2015/21/popu/ 301
-		@r39 path /Population/Population2015/22 /Population/Population2015/22/
-		redir @r39 /Population/Population2015/22/popu/ 301
-		@r40 path /Population/Population2015/23 /Population/Population2015/23/
-		redir @r40 /Population/Population2015/23/popu/ 301
-		@r41 path /Population/Population2015/24 /Population/Population2015/24/
-		redir @r41 /Population/Population2015/24/popu/ 301
-		@r42 path /Population/Population2015/25 /Population/Population2015/25/
-		redir @r42 /Population/Population2015/25/popu/ 301
-		@r43 path /Population/Population2015/26 /Population/Population2015/26/
-		redir @r43 /Population/Population2015/26/popu/ 301
-		@r44 path /Population/Population2015/27 /Population/Population2015/27/
-		redir @r44 /Population/Population2015/27/popu/ 301
-		@r45 path /Population/Population2015/28 /Population/Population2015/28/
-		redir @r45 /Population/Population2015/28/popu/ 301
-		@r46 path /Population/Population2015/29 /Population/Population2015/29/
-		redir @r46 /Population/Population2015/29/popu/ 301
-		@r47 path /Population/Population2015/30 /Population/Population2015/30/
-		redir @r47 /Population/Population2015/30/popu/ 301
-		@r48 path /Population/Population2015/31 /Population/Population2015/31/
-		redir @r48 /Population/Population2015/31/popu/ 301
-		@r49 path /Population/Population2015/32 /Population/Population2015/32/
-		redir @r49 /Population/Population2015/32/popu/ 301
-		@r50 path /Population/Population2015/33 /Population/Population2015/33/
-		redir @r50 /Population/Population2015/33/popu/ 301
-		@r51 path /Population/Population2015/34 /Population/Population2015/34/
-		redir @r51 /Population/Population2015/34/popu/ 301
-		@r52 path /Population/Population2015/35 /Population/Population2015/35/
-		redir @r52 /Population/Population2015/35/popu/ 301
-		@r53 path /Population/Population2015/36 /Population/Population2015/36/
-		redir @r53 /Population/Population2015/36/popu/ 301
-		@r54 path /Population/Population2015/37 /Population/Population2015/37/
-		redir @r54 /Population/Population2015/37/popu/ 301
-		@r55 path /Population/Population2015/38 /Population/Population2015/38/
-		redir @r55 /Population/Population2015/38/popu/ 301
-		@r56 path /Population/Population2015/39 /Population/Population2015/39/
-		redir @r56 /Population/Population2015/39/popu/ 301
-		@r57 path /Population/Population2015/40 /Population/Population2015/40/
-		redir @r57 /Population/Population2015/40/popu/ 301
-		@r58 path /Population/Population2015/41 /Population/Population2015/41/
-		redir @r58 /Population/Population2015/41/popu/ 301
-		@r59 path /Population/Population2015/42 /Population/Population2015/42/
-		redir @r59 /Population/Population2015/42/popu/ 301
-		@r60 path /Population/Population2015/43 /Population/Population2015/43/
-		redir @r60 /Population/Population2015/43/popu/ 301
-		@r61 path /Population/Population2015/44 /Population/Population2015/44/
-		redir @r61 /Population/Population2015/44/popu/ 301
-		@r62 path /Population/Population2015/45 /Population/Population2015/45/
-		redir @r62 /Population/Population2015/45/popu/ 301
-		@r63 path /Population/Population2015/46 /Population/Population2015/46/
-		redir @r63 /Population/Population2015/46/popu/ 301
-		@r64 path /Population/Population2015/47 /Population/Population2015/47/
-		redir @r64 /Population/Population2015/47/popu/ 301
+		@r18 path /Population/City/40231 /Population/City/40231/
+		redir @r18 /Population/City/40305 302
+		@r19 path /Population/CityPyramid/40231 /Population/CityPyramid/40231/
+		redir @r19 /Population/CityPyramid/40305 302
+		@r20 path /Population2010/Census2010 /Population2010/Census2010/
+		redir @r20 /Population/Census2010 301
+		@r21 path /Population/Population2015/01 /Population/Population2015/01/
+		redir @r21 /Population/Population2015/01/popu/ 301
+		@r22 path /Population/Population2015/02 /Population/Population2015/02/
+		redir @r22 /Population/Population2015/02/popu/ 301
+		@r23 path /Population/Population2015/03 /Population/Population2015/03/
+		redir @r23 /Population/Population2015/03/popu/ 301
+		@r24 path /Population/Population2015/04 /Population/Population2015/04/
+		redir @r24 /Population/Population2015/04/popu/ 301
+		@r25 path /Population/Population2015/05 /Population/Population2015/05/
+		redir @r25 /Population/Population2015/05/popu/ 301
+		@r26 path /Population/Population2015/06 /Population/Population2015/06/
+		redir @r26 /Population/Population2015/06/popu/ 301
+		@r27 path /Population/Population2015/07 /Population/Population2015/07/
+		redir @r27 /Population/Population2015/07/popu/ 301
+		@r28 path /Population/Population2015/08 /Population/Population2015/08/
+		redir @r28 /Population/Population2015/08/popu/ 301
+		@r29 path /Population/Population2015/09 /Population/Population2015/09/
+		redir @r29 /Population/Population2015/09/popu/ 301
+		@r30 path /Population/Population2015/10 /Population/Population2015/10/
+		redir @r30 /Population/Population2015/10/popu/ 301
+		@r31 path /Population/Population2015/11 /Population/Population2015/11/
+		redir @r31 /Population/Population2015/11/popu/ 301
+		@r32 path /Population/Population2015/12 /Population/Population2015/12/
+		redir @r32 /Population/Population2015/12/popu/ 301
+		@r33 path /Population/Population2015/13 /Population/Population2015/13/
+		redir @r33 /Population/Population2015/13/popu/ 301
+		@r34 path /Population/Population2015/14 /Population/Population2015/14/
+		redir @r34 /Population/Population2015/14/popu/ 301
+		@r35 path /Population/Population2015/15 /Population/Population2015/15/
+		redir @r35 /Population/Population2015/15/popu/ 301
+		@r36 path /Population/Population2015/16 /Population/Population2015/16/
+		redir @r36 /Population/Population2015/16/popu/ 301
+		@r37 path /Population/Population2015/17 /Population/Population2015/17/
+		redir @r37 /Population/Population2015/17/popu/ 301
+		@r38 path /Population/Population2015/18 /Population/Population2015/18/
+		redir @r38 /Population/Population2015/18/popu/ 301
+		@r39 path /Population/Population2015/19 /Population/Population2015/19/
+		redir @r39 /Population/Population2015/19/popu/ 301
+		@r40 path /Population/Population2015/20 /Population/Population2015/20/
+		redir @r40 /Population/Population2015/20/popu/ 301
+		@r41 path /Population/Population2015/21 /Population/Population2015/21/
+		redir @r41 /Population/Population2015/21/popu/ 301
+		@r42 path /Population/Population2015/22 /Population/Population2015/22/
+		redir @r42 /Population/Population2015/22/popu/ 301
+		@r43 path /Population/Population2015/23 /Population/Population2015/23/
+		redir @r43 /Population/Population2015/23/popu/ 301
+		@r44 path /Population/Population2015/24 /Population/Population2015/24/
+		redir @r44 /Population/Population2015/24/popu/ 301
+		@r45 path /Population/Population2015/25 /Population/Population2015/25/
+		redir @r45 /Population/Population2015/25/popu/ 301
+		@r46 path /Population/Population2015/26 /Population/Population2015/26/
+		redir @r46 /Population/Population2015/26/popu/ 301
+		@r47 path /Population/Population2015/27 /Population/Population2015/27/
+		redir @r47 /Population/Population2015/27/popu/ 301
+		@r48 path /Population/Population2015/28 /Population/Population2015/28/
+		redir @r48 /Population/Population2015/28/popu/ 301
+		@r49 path /Population/Population2015/29 /Population/Population2015/29/
+		redir @r49 /Population/Population2015/29/popu/ 301
+		@r50 path /Population/Population2015/30 /Population/Population2015/30/
+		redir @r50 /Population/Population2015/30/popu/ 301
+		@r51 path /Population/Population2015/31 /Population/Population2015/31/
+		redir @r51 /Population/Population2015/31/popu/ 301
+		@r52 path /Population/Population2015/32 /Population/Population2015/32/
+		redir @r52 /Population/Population2015/32/popu/ 301
+		@r53 path /Population/Population2015/33 /Population/Population2015/33/
+		redir @r53 /Population/Population2015/33/popu/ 301
+		@r54 path /Population/Population2015/34 /Population/Population2015/34/
+		redir @r54 /Population/Population2015/34/popu/ 301
+		@r55 path /Population/Population2015/35 /Population/Population2015/35/
+		redir @r55 /Population/Population2015/35/popu/ 301
+		@r56 path /Population/Population2015/36 /Population/Population2015/36/
+		redir @r56 /Population/Population2015/36/popu/ 301
+		@r57 path /Population/Population2015/37 /Population/Population2015/37/
+		redir @r57 /Population/Population2015/37/popu/ 301
+		@r58 path /Population/Population2015/38 /Population/Population2015/38/
+		redir @r58 /Population/Population2015/38/popu/ 301
+		@r59 path /Population/Population2015/39 /Population/Population2015/39/
+		redir @r59 /Population/Population2015/39/popu/ 301
+		@r60 path /Population/Population2015/40 /Population/Population2015/40/
+		redir @r60 /Population/Population2015/40/popu/ 301
+		@r61 path /Population/Population2015/41 /Population/Population2015/41/
+		redir @r61 /Population/Population2015/41/popu/ 301
+		@r62 path /Population/Population2015/42 /Population/Population2015/42/
+		redir @r62 /Population/Population2015/42/popu/ 301
+		@r63 path /Population/Population2015/43 /Population/Population2015/43/
+		redir @r63 /Population/Population2015/43/popu/ 301
+		@r64 path /Population/Population2015/44 /Population/Population2015/44/
+		redir @r64 /Population/Population2015/44/popu/ 301
+		@r65 path /Population/Population2015/45 /Population/Population2015/45/
+		redir @r65 /Population/Population2015/45/popu/ 301
+		@r66 path /Population/Population2015/46 /Population/Population2015/46/
+		redir @r66 /Population/Population2015/46/popu/ 301
+		@r67 path /Population/Population2015/47 /Population/Population2015/47/
+		redir @r67 /Population/Population2015/47/popu/ 301
 		# the old site did not care about case, and links to /population/ and /ssds itself
 		map {path} {canon} {
 			~(?i)^/x\-12\-arima/archive/x\-12\-arima\-examples(/.*)?$ /x-12-arima/archive/x-12-arima-examples${1}
@@ -213,6 +244,7 @@ ecitizen.jp, www.ecitizen.jp {
 			~(?i)^/Ssds/IndicatorCat(/.*)?$ /Ssds/IndicatorCat${1}
 			~(?i)^/Population/City(/.*)?$ /Population/City${1}
 			~(?i)^/Ssds/Indicators(/.*)?$ /Ssds/Indicators${1}
+			~(?i)^/Population/Csv(/.*)?$ /Population/Csv${1}
 			~(?i)^/Ssds/PrefBasic(/.*)?$ /Ssds/PrefBasic${1}
 			~(?i)^/Ssds/BasicCat(/.*)?$ /Ssds/BasicCat${1}
 			~(?i)^/Living/Cpi(/.*)?$ /Living/Cpi${1}

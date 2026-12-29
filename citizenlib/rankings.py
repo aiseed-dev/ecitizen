@@ -112,7 +112,7 @@ def build_ranking2050(city_models: dict) -> list:
 
     旧 CityRanking2045.json (平成30年推計、福島県全域なし) の置き換え。
     市町村モデルの census 2020年列 (実績値) と projection 2050年列から計算する。
-    将来推計のない福島県浜通り13町村のみ対象外。
+    将来推計のない福島県浜通り13市町村のみ対象外。
     """
     rows = []
     for code, model in city_models.items():
@@ -165,7 +165,7 @@ def build_pct_ranking2020(city_models: dict, field: str) -> list:
     旧 Aging2015/Young2015 (リクエスト時にe-Stat直叩き) の置き換え。
     市町村モデルの census 2020年列 (index) から計算する。K5準拠でローカル完結。
     field: "old_pct" (高齢化率) または "young_pct" (年少人口割合)。
-    人口非公表の福島県浜通り13町村は index に2020年が無いため対象外。
+    福島県浜通り13市町村は IPSS の表に無く index に2020年が無いため対象外。
     """
     rows = []
     for code, model in city_models.items():

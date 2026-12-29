@@ -13,7 +13,8 @@ def _dec(v) -> Decimal:
 
 def _round_away(v, digits: int) -> Decimal:
     q = Decimal(1).scaleb(-digits)
-    return _dec(v).quantize(q, rounding=ROUND_HALF_UP)
+    d = _dec(v).quantize(q, rounding=ROUND_HALF_UP)
+    return d if d else abs(d)  # "-0.0" を出さない
 
 
 def num(v) -> str:
@@ -34,6 +35,11 @@ def f1(v) -> str:
 def numf1(v) -> str:
     """.NET ToString("#,##0.0")"""
     return f"{_round_away(v, 1):,}"
+
+
+def numf2(v) -> str:
+    """面積・合計特殊出生率 (元の資料が小数2桁)。"""
+    return f"{_round_away(v, 2):,}"
 
 
 def dstr(v) -> str:
@@ -60,4 +66,4 @@ def rate_class(rate) -> str:
     return ""
 
 
-FILTERS = {"num": num, "f1": f1, "numf1": numf1, "dstr": dstr, "numz": numz, "rate_class": rate_class}
+FILTERS = {"num": num, "f1": f1, "numf1": numf1, "numf2": numf2, "dstr": dstr, "numz": numz, "rate_class": rate_class}

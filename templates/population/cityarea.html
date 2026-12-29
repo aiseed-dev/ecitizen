@@ -17,7 +17,7 @@
             <td>{{ c.order }}</td>
             <td>{{ c.code }}</td>
             <td><a href="/Population/City/{{ c.code }}">{{ prefs[c.code[:2]] }}{{ c.name }}</a></td>
-            <td class="wright">{{ c.area | numf1 }}</td>
+            <td class="wright">{{ c.area | numf2 }}</td>
             <td>{{ c.note }}</td>
         </tr>
 {% endfor %}

@@ -62,15 +62,22 @@ def load_census(geo: str, sex: str = "T") -> list:
     """DATA_CONTRACT §2.4 の census (Ages2, 20行×9列, 1980-2020)。
 
     sex: "T"(総数、既定) / "M"(男) / "F"(女)。人口ピラミッド用に "M"/"F" も使う。
+    Eurostat に値が無い所は None。85歳以上だけ無い年は Y_GE80 - Y80-84 で補う (EU 2015・2020)。
+    80～84歳も無い年は、80歳以上の値を「85歳以上」の行に入れる (キプロス 1985・1990、
+    イタリア 1980。ページに注記する)。
     """
     by_year = json.loads((RAW_DIR / "eurostat" / "census.json").read_text(encoding="utf-8"))
     rows = [{"series": label, "population": []} for label in CENSUS_AGE_LABELS]
     for year in sorted(by_year, key=int):
         body = by_year[year]
-        for i, code in enumerate(CENSUS_AGE_CODES):
+        v = {}
+        for code in CENSUS_AGE_CODES + ["Y_GE80"]:
             idx = _flat_index(body, freq="A", unit="NR", sex=sex, age=code, geo=geo, time=year)
-            v = body["value"].get(str(idx))
-            rows[i]["population"].append(int(v) if v is not None else 0)
+            v[code] = body["value"].get(str(idx))
+        if v["Y_GE85"] is None and v["Y_GE80"] is not None:
+            v["Y_GE85"] = v["Y_GE80"] - (v["Y80-84"] or 0)
+        for row, code in zip(rows, CENSUS_AGE_CODES):
+            row["population"].append(None if v[code] is None else int(v[code]))
     return rows
 
 

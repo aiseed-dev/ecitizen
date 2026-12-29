@@ -3,6 +3,7 @@
 {% set age_labels = ages3 if m.is_jp else ages2 %}
 
 {% block content %}
+{% set first = (m.index | rejectattr("young_pct", "none") | list)[0] %}
 <h2>{{ m.name }}の5歳年齢階級別人口の推移</h2>
 <p class="chart-switch">
     <a class="btn disabled" aria-disabled="true">積み上げグラフ</a>
@@ -13,16 +14,16 @@
 <h3>{{ m.name }} の人口に関する主な指数</h3>
 <div id="popuindex">
     <div class="parts">
-        <p>{{ m.index[0].year }} 年</p>
+        <p>{{ first.year }} 年</p>
         <p>
-            年少人口割合 {{ m.index[0].young_pct | f1 }} %<br/>
-            生産年齢人口割合 {{ m.index[0].working_pct | f1 }} %<br/>
-            老年人口割合 {{ m.index[0].old_pct | f1 }} %<br/>
-            後期老年人口割合 {{ m.index[0].old_old_pct | f1 }} %<br/>
-            年少人口指数 {{ m.index[0].young_index | f1 }}<br/>
-            老年人口指数 {{ m.index[0].old_index | f1 }}<br/>
-            従属人口指数 {{ m.index[0].dependency_index | f1 }}<br/>
-            老年化指数 {{ m.index[0].aging_index | f1 }}<br/>
+            年少人口割合 {{ first.young_pct | f1 }} %<br/>
+            生産年齢人口割合 {{ first.working_pct | f1 }} %<br/>
+            老年人口割合 {{ first.old_pct | f1 }} %<br/>
+            後期老年人口割合 {{ first.old_old_pct | f1 }} %<br/>
+            年少人口指数 {{ first.young_index | f1 }}<br/>
+            老年人口指数 {{ first.old_index | f1 }}<br/>
+            従属人口指数 {{ first.dependency_index | f1 }}<br/>
+            老年化指数 {{ first.aging_index | f1 }}<br/>
         </p>
     </div>
     <div class="parts">
@@ -62,6 +63,7 @@
 </div>
 
 <h3>{{ m.name }} の人口(1980年～{{ census_years[-1] }}年)</h3>
+{% include "partials/_csv.html" %}
 <div class="table-responsive">
     <table>
         <tr>
@@ -92,6 +94,10 @@
 <p>データについては、政府統計の総合窓口の国勢調査のデータを使用しています。</p>
 {% else %}
 <p>データについては、Eurostat(ヨーロッパ統計局)の人口統計(Population on 1 January by five years age groups and sex (demo_pjangroup))のデータを使用しています。</p>
+{% endif %}
+
+{% if m.no_age_years or m.age80_years %}
+<p>「-」は Eurostat に数字が無い所です。{% if m.no_age_years %}{{ m.no_age_years | join("年、") }}年は年齢別の数字がありません。{% endif %}{% if m.age80_years %}{{ m.age80_years | join("年、") }}年の「85歳以上」の行は、80歳以上をまとめた数字です。{% endif %}</p>
 {% endif %}
 
 <h3>{{ m.name }} の将来推計人口({{ census_years[-1] if m.is_jp else 2025 }}年～{{ m.index[-1].year }}年)</h3>

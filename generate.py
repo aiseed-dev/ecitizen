@@ -7,7 +7,9 @@ usage:
   python generate.py --limit 20              # 先頭 N 件のみ (開発用)
 """
 import argparse
+import csv
 import datetime
+import io
 import json
 import re
 import shutil
@@ -22,7 +24,7 @@ from citizenlib.charts import (
     cpi_line_svg,
 )
 from citizenlib.eurostat import COUNTRY_PROJECTION_YEARS as EUROSTAT_PROJECTION_YEARS
-from citizenlib.filters import FILTERS
+from citizenlib.filters import FILTERS, f1
 from citizenlib.population import (
     CENSUS_YEARS, PROJECTION_YEARS, age4_series, countrydata_series,
     stacked_series,
@@ -90,6 +92,14 @@ REDIRECTS = """\
 /Population/CityPyramid/03305 /Population/CityPyramid/03216 301
 /Population/CityPyramid/04423 /Population/CityPyramid/04216 301
 /Population/CityPyramid/09367 /Population/CityPyramid/09203 301
+# 那珂川市 (2018-10-01 市制施行) の新しいコード
+/Population/City/40231 /Population/City/40305 302
+/Population/CityPyramid/40231 /Population/CityPyramid/40305 302
+# 3D グラフは廃止 (K10)
+/Population/City3d/* /Population/City/:splat 301
+/Population/Prefecture3D/* /Population/Prefecture/:splat 301
+/Population/Country3D/* /Population/Country/:splat 301
+/Population2010/Census2010 /Population/Census2010 301
 """
 
 HEADERS = """\
@@ -163,6 +173,37 @@ def _init_worker(config: dict, build_year: int, cityinfo: dict) -> None:
     }
 
 
+def population_csv(model: dict, census_years: list, proj_years: list) -> str:
+    """ページの2つの表 (実績と将来推計) を1つの CSV にする。旧サイトの xls の代わり。"""
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    blank = lambda v: "" if v is None else v  # noqa: E731
+    n = len(census_years)
+    for title, rows, years, index in (
+            ("人口", model["census"], census_years, model["index"][:n]),
+            ("将来推計人口", model["projection"], proj_years, model["index"][n:])):
+        if not rows:
+            continue
+        w.writerow([f"{model.get('pref_name', '')}{model['name']} {title}"]
+                   + [f"{y}年" for y in years])
+        for r in rows:
+            w.writerow([r["series"]] + [blank(v) for v in r["population"]])
+        for row in INDEX_ROWS:
+            w.writerow([row["label"]] + [f1(e[row["key"]]) if row["pct"] and e[row["key"]] is not None
+                                         else blank(e[row["key"]]) for e in index])
+        w.writerow([])
+    return "\ufeff" + buf.getvalue()  # Excel が文字コードを見分けるための BOM
+
+
+def drop_empty_years(series: list, years: list) -> tuple:
+    """年齢別の数字が無い年をグラフから外す (Eurostat に総数しか無い年)。"""
+    n = len(years)
+    data = [(list(s["data"]) + [None] * n)[:n] for s in series]  # 年齢不詳は実績の年だけ
+    keep = [i for i in range(n) if any(d[i] for d in data)]
+    return ([dict(s, data=[d[i] for i in keep]) for s, d in zip(series, data)],
+            [years[i] for i in keep])
+
+
 def _build_city(code: str) -> str:
     """1 市町村分: City + CityPyramid の HTML と CityData JSON を生成 (ワーカープロセスで実行)。"""
     model = json.loads((DATA_CITY / f"{code}.json").read_text(encoding="utf-8"))
@@ -171,7 +212,7 @@ def _build_city(code: str) -> str:
 
     census_years = CENSUS_YEARS[:-1] if model["fukushima"] else CENSUS_YEARS
     # グラフは fukushima でも常に15点 (CENSUS_YEARS+PROJECTION_YEARS[1:]) に揃える。
-    # stacked_series 側もゼロ埋め数を合わせている (citizenlib/population.py 参照)
+    # stacked_series 側も None で同じ数にしている (citizenlib/population.py 参照)
     chart_years = CENSUS_YEARS + PROJECTION_YEARS[1:]
 
     ctx = dict(_ctx_common)
@@ -183,6 +224,7 @@ def _build_city(code: str) -> str:
         "pref_cities": masters.cities_of_pref(model["pref"]),
         "info": ctx["_cityinfo"].get(code),
     })
+    write_text(f"Population/Csv/{code}.csv", population_csv(model, census_years, PROJECTION_YEARS))
     html = _env.get_template("population/city.html").render(ctx)
     write_text(f"Population/City/{code}/index.html", html)
 
@@ -216,6 +258,7 @@ def _build_pref(pref: str) -> str:
         "page_title": f"{model['name']} - 都道府県別の5歳年齢階級別人口の推移",
         "chart_svg": city_stack_svg(model["name"], series, chart_years),
     })
+    write_text(f"Population/Csv/{pref}.csv", population_csv(model, CENSUS_YEARS, PROJECTION_YEARS))
     html = _env.get_template("population/prefecture.html").render(ctx)
     write_text(f"Population/Prefecture/{pref}/index.html", html)
 
@@ -256,6 +299,10 @@ def _build_country(code: str) -> str:
         source_note = SOURCE_NOTE_EUROSTAT
         chart_years = census_years + proj_years
 
+    write_text(f"Population/Csv/{code}.csv", population_csv(model, census_years, proj_years))
+    if not model["is_jp"]:
+        series, chart_years = drop_empty_years(series, chart_years)
+
     ctx = dict(_ctx_common)
     ctx.update({
         "m": model,
@@ -282,6 +329,8 @@ def _build_country(code: str) -> str:
         "svgs": svgs,
         "census_years": census_years,
         "proj_years": pyramid_proj_years,
+        # 2020年の年齢別が無い国 (イギリス) は、実績のある最後の年
+        "default_year": max(y["year"] for y in pyramid["years"] if y["kind"] == "census"),
         "page_title": f"{model['name']} - 各国の男女別5歳年齢階級別人口 人口ピラミッド",
     })
     html = _env.get_template("population/country_pyramid.html").render(ctx)
@@ -392,7 +441,8 @@ def build_home(ctx_common: dict) -> None:
         else:
             chart_years = CENSUS_YEARS + list(EUROSTAT_PROJECTION_YEARS)
             title = "EUの年齢階級別人口の推移"
-        charts[code] = age4_stack_svg(title, age4_series(model), chart_years,
+        groups, chart_years = drop_empty_years(age4_series(model), chart_years)
+        charts[code] = age4_stack_svg(title, groups, chart_years,
                                       note, id_prefix=f"h{code}_")
 
     ctx = dict(ctx_common, chart_jp=charts["JP"], chart_eu=charts["EU"],
@@ -612,7 +662,8 @@ def _ssdsnum(v):
         return s  # "-", "...", "X" 等の欠損記号
     if "." in s:
         i, d = s.split(".", 1)
-        return f"{int(i):,}.{d}"
+        sign = "-" if i.startswith("-") else ""  # int("-0") は符号を失う
+        return f"{sign}{abs(int(i or 0)):,}.{d}"
     return f"{int(f):,}"
 
 

@@ -15,6 +15,7 @@ PUBLIC = Path(__file__).resolve().parent.parent / "public"
 def redirects(text: str) -> list[str]:
     """One block per target, in the order of the file (inside route, the first match wins)."""
     groups: dict[tuple[str, str], list[str]] = {}
+    splats = []
     for line in text.splitlines():
         if not line.strip() or line.startswith("#"):
             continue
@@ -23,6 +24,11 @@ def redirects(text: str) -> list[str]:
             continue  # the explorer, written by hand below
         if dst.endswith("sid=:splat"):
             continue  # written by hand below: only the 10-digit numbers exist there
+        if dst.endswith("/:splat"):  # one part of a path, in any case, into the new address
+            name = f"s{len(splats) // 2}"
+            splats += [f"@{name} path_regexp {name} ^(?i:{re.escape(src[:-1])})([^/]+)/?$",
+                       f"redir @{name} {dst.removesuffix(':splat')}{{re.{name}.1}} {code}"]
+            continue
         paths = groups.setdefault((dst, code), [])
         paths += [src] if src.endswith("*") else [src.rstrip("/"), src.rstrip("/") + "/"]
     out = []
@@ -30,7 +36,7 @@ def redirects(text: str) -> list[str]:
         # the path matcher ignores case, so one spelling of each is enough
         paths = list({p.lower(): p for p in reversed(paths)}.values())[::-1]
         out += [f"@r{n} path {' '.join(paths)}", f"redir @r{n} {dst} {code}"]
-    return out
+    return splats + out
 
 
 def sections() -> list[str]:
@@ -74,6 +80,16 @@ def main() -> None:
         '@table path_regexp table ^/(?i:statdb/stats(?:data|meta))/([0-9]{10})/?$',
         'redir @table https://www.e-stat.go.jp/dbview?sid={re.table.1} 302',
         *explorer,
+        "# the Excel files of the old site are CSV now",
+        '@xls path_regexp xls ^/(?i:download/population)/([0-9A-Za-z]+)\\.xls$',
+        "redir @xls /Population/Csv/{re.xls.1}.csv 301",
+        "# the old site had the order of the 2015 ranking in the query",
+        *(line for order in ("inc", "rate", "code") for line in (
+            f"@{order} {{",
+            "\tpath_regexp " + order + " ^/(?i:population/population2015)(/[0-9]{2})?/?$",
+            f"\tquery order={order}",
+            "}",
+            f"redir @{order} /Population/Population2015{{re.{order}.1}}/{order}/ 301")),
         *redirects((PUBLIC / "_redirects").read_text(encoding="utf-8")),
         "# the old site did not care about case, and links to /population/ and /ssds itself",
         "map {path} {canon} {",

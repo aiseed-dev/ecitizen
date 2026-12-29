@@ -85,7 +85,7 @@ class IpssData:
         return {re.match(r"^\d+", s).group().zfill(5) for s in wb.sheetnames[1:]}
 
     def city(self, code: str) -> dict | None:
-        """市区町村コード(5桁)のデータ。シートが無ければ None (例: 福島県浜通り13町村)。
+        """市区町村コード(5桁)のデータ。シートが無ければ None (例: 福島県浜通り13市町村)。
 
         CITY_DIC (2016-10-10時点) 以降の市制施行等によるコード変更は
         masters.IPSS_CODE_TRANS で吸収する。

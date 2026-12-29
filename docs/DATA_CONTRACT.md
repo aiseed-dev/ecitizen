@@ -69,7 +69,7 @@
   "name": "札幌市",
   "pref": "01",
   "pref_name": "北海道",
-  "fukushima": false,          // true なら将来推計なし (IPSS未推計。福島県浜通り13町村)
+  "fukushima": false,          // true なら将来推計なし (IPSS未推計。福島県浜通り13市町村)
   "census": [                  // 国勢調査: 21 行 × 9 列 (1980..2020, 5年刻み)
     {"series": "総数", "population": [1401757, ...9個]},
     ...
@@ -103,7 +103,7 @@
 制約:
 
 - `census` は 21 行・各行 9 要素(1980-2020)。**ただし `fukushima: true` の市町村
-  (福島県浜通り13町村。IPSSが2020年時点でも推計・実績値を公表していない)は
+  (福島県浜通り13市町村。IPSS の表は13市町村を1地域にまとめていて、2020年の実績値も市町村別に無い)は
   各行 8 要素(1980-2015)のままで2020列を持たない**。`projection` は 21 行・
   各行 7 要素 or (fukushima 時) 空配列。
   **census と projection は同一の行構成** (総数, 0～4歳, …, 85～89歳, 90歳以上,
@@ -189,9 +189,14 @@ house2015, house2010`)。描画層は `code` で検索し、無ければサイ�
   (Ages2 の census データでは 85歳以上が「85+」1行に合算されているため、
   `include90_in_old=False` のまま該当行 [14:19] を合計すると 65+ 全体を正しく捕捉する)。
   `projection` は JP/非JP 問わず常に `include90_in_old=True` (常に90歳以上が分離済み)。
-- census の値が `0` の要素は「データなし」を意味する (Eurostat が一部年齢階級・
-  年で未収集の場合がある)。描画層は `numz` フィルタで `0 → "-"` 表示する
-  (`index` の `young`/`working`/`old`/`old_old` も同様に `numz` を使う)。
+- 非JPの census は、Eurostat に値が無い所が `null` (2026-12-29 までは `0`)。
+  年齢別が全部無い年は `index` の各値も `null`。描画層は `numz`・`f1` で `"-"` と
+  表示し、グラフとピラミッドはその年を描かない。
+  - 85歳以上だけ無い年 (EU 2015・2020) は `Y_GE80 - Y80-84` で補う
+  - 80～84歳も無い年 (キプロス 1985・1990、イタリア 1980) は、80歳以上の値を
+    「85歳以上」の行に入れる
+  - 非JPのモデルは、これをページに書くための `no_age_years` (年齢別が無い年) と
+    `age80_years` (80歳以上をまとめた年) を持つ
 
 ### 2.5 `pyramid/city/{code}.json` — 市町村の人口ピラミッド (男女別)
 
@@ -211,7 +216,7 @@ house2015, house2010`)。描画層は `code` で検索し、無ければサイ�
   ],
   "census_m": [...],         // 生表示用の全列テーブル。city の census/projection と同一shape
   "census_f": [...],         // (21行×9列)
-  "projection_m": [...],     // (21行×7列。福島県浜通り13町村は [])
+  "projection_m": [...],     // (21行×7列。福島県浜通り13市町村は [])
   "projection_f": [...]
 }
 ```
@@ -230,7 +235,8 @@ house2015, house2010`)。描画層は `code` で検索し、無ければサイ�
 
 `pyramid/country/{code}.json` は国版。`fukushima` の代わりに `is_jp` を持つ。
 JP は `years` 14件(census 8 + projection 6、旧データ)、非JP は15件
-(census 9 + projection 6、Eurostat/ONS)。census 年の19区分のうち、非JP
+(census 9 + projection 6、Eurostat/ONS)。年齢別が無い年 (§2.4 の
+`no_age_years`) は `years` に入れない。census 年の19区分のうち、非JP
 (Ages2、90歳以上のデータなし)は最後の1区分(90歳以上相当)を `0` で埋めて
 19区分に揃えている(JPは Ages3 で実データがあるため埋めない)。
 ソースは `citizenlib.population.build_country_pyramid_model()`
@@ -398,16 +404,17 @@ statsList0 が無い場合は保存のみで ChangeInfo を呼ばない)。
 旧 `/Population/CityData/{id}` と同一形式。Highcharts series 配列:
 
 ```json
-[{"name":"年齢不詳","data":[d1,...,d8]},
- {"name":"90歳以上","data":[c1,...,c8,p2020,...,p2045]},
+[{"name":"年齢不詳","data":[d1,...,d9]},
+ {"name":"90歳以上","data":[c1,...,c9,p2025,...,p2050]},
  ...,
  {"name":"0～4歳","data":[...]}]
 ```
 
 - 系列順: 年齢不詳 → 90歳以上 → … → 0～4歳 (20 系列)
-- 年齢不詳のみ 8 点。他は census 8 点 + projection 6 点 (2020–2045) の 14 点
-- 福島県: 年齢不詳 8 点、他系列は census 8 点 + `0` を 5 点 (旧実装を忠実に再現)
-- x 軸カテゴリ (1980..2045) は JSON に含まれない (テンプレート側定数)
+- 年齢不詳のみ 9 点。他は census 9 点 (1980–2020) + projection 6 点 (2025–2050) の 15 点
+- 福島県浜通り13市町村: 年齢不詳 8 点、他系列は census 8 点 + `null` を 7 点
+  (2026-12-29 までは `0`。人口 0 と読み違えられるため変更)
+- x 軸カテゴリ (1980..2050) は JSON に含まれない (テンプレート側定数)
 
 ### 3.2 `Population/CityList/{pref}.json`
 
@@ -433,11 +440,19 @@ statsList0 が無い場合は保存のみで ChangeInfo を呼ばない)。
 常に90歳以上まで分離されているため、系列がずれる。旧実装を忠実に再現する:
 
 ```
-[0] 年齢不詳: census 8点のみ
-[1] "90歳以上": census側は 0 を8個 (対応データなし) + projection 6点(2020-2045)
-[2..19] pps[r] (r=1..18, "85歳以上"→"0～4歳"の順): census側は pds[r] の8点
+[0] 年齢不詳: census 9点のみ
+[1] "90歳以上": census側は null を9個 (対応データなし) + projection 6点(2025-2050)
+[2..19] pps[r] (r=1..18, "85～89歳"→"0～4歳"の順): census側は pds[r] の9点
         (pds[1]="85歳以上"の値をそのまま流用) + projection 6点
 ```
+
+Eurostat に値が無い所は `null` (§2.4)。
+
+### 3.4.1 `Population/Csv/{code}.csv`
+
+市区町村・都道府県・国のページの 2 つの表 (実績、将来推計) を、そのまま CSV に
+したもの (UTF-8 BOM 付き)。旧サイトの `/download/population/{code}.xls` の代わりで、
+古い住所はここへ転送する (`deb2/make_caddy.py`)。
 
 ### 3.5 `Population/CityPyramidData/{code}.json`
 

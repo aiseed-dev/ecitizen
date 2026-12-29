@@ -42,7 +42,9 @@ class SourceData:
     @staticmethod
     def _read_rows(path: Path) -> list:
         rows = json.loads(path.read_text(encoding="utf-8-sig"))
-        return [{"series": r["Series"], "population": list(r["Population"])} for r in rows]
+        # 旧データの census は、90歳以上の行が別にあるのに「85～89歳以上」と書いている
+        return [{"series": r["Series"].replace("85～89歳以上", "85～89歳"),
+                 "population": list(r["Population"])} for r in rows]
 
     def _load_rows(self, directory: Path, prefix: str, code: str) -> list:
         return self._read_rows(directory / f"{prefix}{code}.json")
@@ -116,6 +118,11 @@ def _index_of(rows: list, column: int, year: int, kind: str, include90_in_old: b
     census(kaikyu=90)とprojectionはどちらも90歳以上(行19)を老年・後期老年に含める。
     """
     pop = [r["population"][column] for r in rows]
+    if all(v is None for v in pop[1:]):  # 総数だけで年齢別が無い年 (Eurostat)
+        keys = ("young", "working", "old", "old_old", "young_pct", "working_pct", "old_pct",
+                "old_old_pct", "young_index", "old_index", "dependency_index", "aging_index")
+        return {"year": year, "kind": kind, **dict.fromkeys(keys)}
+    pop = [v or 0 for v in pop]
     young = pop[1] + pop[2] + pop[3]
     working = sum(pop[4:14])
     old = sum(pop[14:19]) + (pop[19] if include90_in_old else 0)
@@ -125,7 +132,8 @@ def _index_of(rows: list, column: int, year: int, kind: str, include90_in_old: b
     def ratio(a, b):
         # 避難等で人口 0 の調査年 (福島6町村の2015年・三宅村の2000年) は null。
         # 旧 C# は NaN/∞ を表示していたが、描画層で「-」表示に置き換える。
-        return a / b * 100.0 if b else None
+        # 先に100倍する: a / b * 100 では 28.35 が 28.349999… になり四捨五入がずれる。
+        return a * 100 / b if b else None
 
     return {
         "year": year,
@@ -161,7 +169,7 @@ def build_city_model(source: SourceData, code: str, ipss) -> dict:
     ipss: citizenlib.ipss.IpssData。2020年census列と将来推計全体の一次ソース。
     """
     ipss_city = ipss.city(code)
-    fukushima = ipss_city is None  # IPSS未推計 = 福島県浜通り13町村 (2020年実績値も非公表)
+    fukushima = ipss_city is None  # IPSS未推計 = 福島県浜通り13市町村 (2020年の実績値も IPSS の表に無い)
     census = source.load_pd(code)
     projection = []
     years = CENSUS_YEARS[:-1]  # 8列 (1980-2015)。fukushima 以外は末尾に2020を追加
@@ -201,15 +209,15 @@ def stacked_series(model: dict) -> list:
     out = [{"name": "年齢不詳", "data": pds[0]["population"][:n_cols]}]
 
     if not model["projection"]:
-        # 旧 HukushimaCityData (福島県浜通り13町村専用の分岐。将来推計なし)。
+        # 旧 HukushimaCityData (福島県浜通り13市町村専用の分岐。将来推計なし)。
         # 注意: 旧実装は name=pds[r] / data=pds[r+1] という1行ずれのバグがあった
         # (年齢不詳が2系列出る)。ここでは修正済み。
-        # ゼロ埋め数は「非fukushimaと同じ15点(CENSUS_YEARS+PROJECTION_YEARS[1:])」に
-        # 揃うように、census の不足分(9-n_cols)も含める (2020年国勢調査も非公表のため)。
+        # 無い年は 0 ではなく None (JSON では null)。その数は「非fukushimaと同じ15点(CENSUS_YEARS+PROJECTION_YEARS[1:])」に
+        # 揃うように、census の不足分(9-n_cols)も含める (2020年の列も IPSS から取るため)。
         pad = (len(CENSUS_YEARS) - n_cols) + (len(PROJECTION_YEARS) - 1)
         for r in range(19):
             out.append({"name": pds[r + 1]["series"],
-                        "data": pds[r + 1]["population"][:n_cols] + [0] * pad})
+                        "data": pds[r + 1]["population"][:n_cols] + [None] * pad})
         return out
 
     pps = model["projection"][1:][::-1]  # 20行(新IPSS、年齢不詳含む) or 19行(旧Country-JP)
@@ -280,6 +288,17 @@ def build_country_model(source: SourceData, code: str, ipss=None) -> dict:
         "census": census,
         "projection": projection,
         "index": index,
+        **({"no_age_years": [], "age80_years": []} if is_jp else _census_gaps(census)),
+    }
+
+
+def _census_gaps(census: list) -> dict:
+    """Eurostat の census で、年齢別が無い年と、80歳以上がまとめてある年 (ページの注記用)。"""
+    rows = {r["series"]: r["population"] for r in census}
+    return {
+        "no_age_years": [y for c, y in enumerate(CENSUS_YEARS) if rows["85歳以上"][c] is None],
+        "age80_years": [y for c, y in enumerate(CENSUS_YEARS)
+                        if rows["80～84歳"][c] is None and rows["85歳以上"][c] is not None],
     }
 
 
@@ -302,8 +321,8 @@ def countrydata_series(model: dict) -> list:
     n_cols = len(pds[0]["population"])
 
     out = [{"name": "年齢不詳", "data": pds[0]["population"][:n_cols]}]
-    # "90歳以上" は census 側に対応データがないため 0 を n_cols 個 (旧実装のまま)。
-    out.append({"name": pps[0]["series"], "data": [0] * n_cols + pps[0]["population"]})
+    # "90歳以上" は census 側に対応データがない (85歳以上は次の "85～89歳" の系列に入る)。
+    out.append({"name": pps[0]["series"], "data": [None] * n_cols + pps[0]["population"]})
     for r in range(1, 19):
         out.append({"name": pps[r]["series"],
                     "data": pds[r]["population"][:n_cols] + pps[r]["population"]})
@@ -437,6 +456,9 @@ def build_country_pyramid_model(source: SourceData, code: str, ipss=None) -> dic
     for c, year in census_years:
         male = [r["population"][c] for r in census_m[1:1 + n_age_rows]]
         female = [r["population"][c] for r in census_f[1:1 + n_age_rows]]
+        if all(v is None for v in male):  # 年齢別が無い年は図を作らない
+            continue
+        male, female = [v or 0 for v in male], [v or 0 for v in female]
         if n_age_rows == 18:  # 非JP: 90歳以上のデータが無いため0を足して19区分に揃える
             male.append(0)
             female.append(0)
@@ -478,6 +500,8 @@ def age4_series(model: dict) -> list:
     だったが僅少のため省く)。下から積む順 (15歳未満が最下段) で返す。
     """
     by_name = {s["name"]: s["data"] for s in countrydata_series(model)}
+    used = {name for _, members in _AGE4_DEF for name in members}
+    assert set(by_name) - used == {"年齢不詳"}, set(by_name) - used  # 抜けた年齢階級が無いこと
     n = max(len(d) for d in by_name.values())
     groups = []
     for label, members in _AGE4_DEF:
@@ -487,6 +511,6 @@ def age4_series(model: dict) -> list:
             if data is None:
                 continue
             for i, v in enumerate(data):
-                total[i] += v
+                total[i] += v or 0
         groups.append({"name": label, "data": total})
     return groups

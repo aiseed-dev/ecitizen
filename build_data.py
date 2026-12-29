@@ -76,6 +76,7 @@ def main() -> None:
 
     # --- 国 (日本以外は Eurostat/ONS、日本は IPSS令和5年推計の47都道府県合算) ---
     country_dir = ROOT / "data" / "population" / "country"
+    no_age = {}  # 年齢別の数字が無い年の数 (ピラミッドはその年を作らない)
     for code in masters.COUNTRY_CODE:
         model = build_country_model(source, code, ipss)
         if model["is_jp"]:
@@ -87,13 +88,14 @@ def main() -> None:
             assert len(model["projection"]) == 20 and len(model["projection"][0]["population"]) == 6, code
             assert len(model["index"]) == 15, code
         write_json(country_dir / f"{code}.json", model)
+        no_age[code] = len(model.get("no_age_years", []))
     print(f"国モデル {len(masters.COUNTRY_CODE)} 件")
 
     # --- 国 人口ピラミッド (JP含め全カ国15年分) ---
     country_pyramid_dir = ROOT / "data" / "population" / "pyramid" / "country"
     for code in masters.COUNTRY_CODE:
         model = build_country_pyramid_model(source, code, ipss)
-        assert len(model["years"]) == 15, code
+        assert len(model["years"]) == 15 - no_age[code], code
         assert all(len(y["male"]) == 19 and len(y["female"]) == 19 for y in model["years"]), code
         write_json(country_pyramid_dir / f"{code}.json", model)
     print(f"国ピラミッドモデル {len(masters.COUNTRY_CODE)} 件")
@@ -114,7 +116,7 @@ def main() -> None:
 
     # 2026-07-06: 平成30年推計の旧CityRanking2045.jsonから、IPSS令和5年推計
     # (市町村モデルに取り込み済み) による2050年ランキングに刷新。
-    # 福島県も浜通り13町村以外は推計があるため掲載できるようになった
+    # 福島県も浜通り13市町村以外は推計があるため掲載できるようになった
     ranking_national = rankings.build_ranking2050(city_models)
     assert len(ranking_national) == len(masters.CITY_DIC) - 13, len(ranking_national)
     write_json(rank_dir / "ranking2050_national.json", ranking_national)
@@ -135,7 +137,7 @@ def main() -> None:
     tfr_ranking = rankings.build_tfr_ranking(source.load_tfr())
     write_json(rank_dir / "citytfr.json", tfr_ranking)
 
-    # IPSS 令和5年推計への切替後も対象外は福島県浜通り13町村のみ (那珂川市はコード変換で救済済み)
+    # IPSS 令和5年推計への切替後も対象外は福島県浜通り13市町村のみ (那珂川市はコード変換で救済済み)
     aging_oldold = rankings.build_aging_oldold_2045(city_models)
     assert len(aging_oldold) == len(masters.CITY_DIC) - 13
     write_json(rank_dir / "city_aging_2045.json", rankings.rank_generation(aging_oldold, "old"))

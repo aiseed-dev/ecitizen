@@ -15,6 +15,10 @@
 
 - 都道府県の市区町村とコード: `https://ecitizen.jp/Population/CityList/{都道府県 2 桁}.json`
 - 市区町村の年齢別人口: `https://ecitizen.jp/Population/CityData/{市区町村コード 5 桁}.json`、ページは `/Population/City/{コード}`
+- JSON の形: `[{"name": 年齢階級, "data": [人数, ...]}, ...]`。data は 1980、1985、…、2050 年の 15 個で、2020 年までが実績、2025 年からが推計。「年齢不詳」は 2020 年までの 9 個。null は数字が無い所
+- 福島県浜通り地域の 13 市町村 (07204、07209、07212、07541〜07548、07561、07564) は、市町村別の推計が公表されていないので 2020 年からが null
+- 日本以外の国は、2020 年までの 85 歳以上の人数が「85～89歳」に入っていて、「90歳以上」は 2025 年から
+- 表計算ソフト用: `https://ecitizen.jp/Population/Csv/{コード}.csv` (市区町村、都道府県、国)
 - 都道府県、国: `/Population/PrefData/{2 桁}.json`、`/Population/CountryData/{国コード}.json`
 
 ## 都道府県ランキング (社会・人口統計体系)

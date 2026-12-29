@@ -69,7 +69,7 @@
 </div>
 
 <h3>{{ m.name }} の人口(1980年～{{ census_years[-1] }}年)の推移</h3>
-<a href="//ecitizen.jp/download/population/{{ m.code }}.xls"><img src="/images/excel.svg" width="18" alt=""/>データのダウンロード(xls形式)</a>
+{% include "partials/_csv.html" %}
 <div class="table-responsive">
     <table>
         <tr>
@@ -128,7 +128,7 @@
 </div>
 <p>国立社会保障・人口問題研究所の<a href="https://www.ipss.go.jp/pp-shicyoson/j/shicyoson23/t-page.asp">『日本の地域別将来推計人口(令和5(2023)年推計)』</a>を使用しています。</p>
 {% else %}
-<p>福島県内の市町村の将来推計人口は公表されていません。</p>
+<p>{{ m.name }}の将来推計人口は、市町村別には公表されていません。国立社会保障・人口問題研究所の推計は、福島県浜通り地域の13市町村を1つの地域としてまとめています。2020年の数字も同じ研究所の表から取っているため、ここには載せていません。</p>
 {% endif %}
 {% endblock %}
 

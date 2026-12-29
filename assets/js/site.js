@@ -12,6 +12,17 @@
         });
     }
 
+    // 狭い画面では、下の段のある項目は押すと開閉する (リンク先は下の段にもある)
+    var narrow = window.matchMedia("(max-width: 767px)");
+    document.querySelectorAll(".mainnav .dropdown > a").forEach(function (a) {
+        a.addEventListener("click", function (e) {
+            if (!narrow.matches) return;
+            e.preventDefault();
+            var open = a.parentNode.classList.toggle("open");
+            a.setAttribute("aria-expanded", open ? "true" : "false");
+        });
+    });
+
     // 県セレクタ: /Population/CityList/{pref}.json を取得してリンクを差し替える
     // (旧 City.cshtml の changePref/linklist の置き換え)。
     // data-link-base = リンク先の接頭辞、data-list = 差し替える ul の id

@@ -99,7 +99,7 @@ def city_stack_svg(name: str, series: list, years: list, source_note: str = SOUR
 
     for si in range(len(series) - 1, -1, -1):
         s = series[si]
-        data = (list(s["data"]) + [0] * n)[:n]
+        data = [v or 0 for v in (list(s["data"]) + [0] * n)[:n]]
         bars = ax.bar(x, data, 0.72, bottom=bottoms,
                       color=PALETTE[si % len(PALETTE)], label=s["name"], linewidth=0)
         for xi, rect in enumerate(bars):
@@ -203,7 +203,7 @@ def age4_stack_svg(title: str, groups: list, years: list, source_note: str,
     tooltips = {}
 
     for gi, g in enumerate(groups):
-        data = (list(g["data"]) + [0] * n)[:n]
+        data = [v or 0 for v in (list(g["data"]) + [0] * n)[:n]]
         bars = ax.bar(x, data, 0.72, bottom=bottoms,
                       color=AGE4_COLORS.get(g["name"], "#CCCCCC"),
                       label=g["name"], linewidth=0)

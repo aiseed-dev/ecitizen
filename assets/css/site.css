@@ -143,6 +143,7 @@ h5 { font-size: 14px; margin: 16px 0 6px; }
 .linklist { list-style: none; margin: 0 0 8px; padding: 0; overflow: hidden; }
 .linklist .chartlink { float: left; margin: 2px 2px 2px 11px; }
 .table-responsive { overflow-x: auto; }
+iframe { max-width: 100%; }
 /* 表とグラフは等幅数字の BIZ UDGothic (桁揃えのため) */
 table, .chart svg text { font-family: "BIZ UDGothic", "BIZ UDPGothic", "Noto Sans CJK JP", sans-serif; }
 table { border-collapse: collapse; }
@@ -283,7 +284,18 @@ p code, li code, td code { background: #f0f0f0; padding: 1px 4px; border-radius:
     .dropdown-menu li a { color: #dddddd; padding-left: 28px; }
     .dropdown-menu li a:hover { background: #444444; }
     .search-form { margin: 0 12px 10px; }
-    .layout { grid-template-columns: 1fr; }
+    /* 開くのは押した時だけ (site.js)。:hover と :focus-within のままだと閉じられない */
+    .dropdown:hover .dropdown-menu,
+    .dropdown:focus-within .dropdown-menu { display: none; }
+    .dropdown.open .dropdown-menu { display: flex; }
+    /* グラフの字が読める大きさを保ち、はみ出す分は横に動かす */
+    .chart { overflow-x: auto; }
+    .chart svg { min-width: 660px; }
+    .pyramid-year svg { min-width: 540px; }
+    .chart-pair .chart svg { min-width: 440px; }
+    .static-body { overflow-wrap: anywhere; }
+    .static-body table { display: block; overflow-x: auto; }
+    .layout { grid-template-columns: minmax(0, 1fr); }
     .footer-cols { grid-template-columns: repeat(2, 1fr); }
     .pc-only { display: none; }
     #popuindex { grid-template-columns: 1fr; }

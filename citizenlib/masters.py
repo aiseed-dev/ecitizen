@@ -14,6 +14,10 @@ def _load(name: str, default=None):
 
 PREF_CODE: dict = _load("prefcode.json")            # {"01": "北海道", ...} 47件
 CITY_DIC: dict = _load("citydic20161010.json")      # {"01100": "札幌市", ...} 1741件
+CITY_DIC.update({
+    "28221": "丹波篠山市",  # 篠山市から 2019-05-01 に改称
+    "40305": "那珂川市",    # 那珂川町から 2018-10-01 に市制施行 (コードは 40231 に変わった)
+})
 AGES2: list = _load("ages2.json")                   # 総数〜年齢不詳 20件 (日本以外の国用)
 AGES3: list = _load("ages3.json")                   # 総数〜年齢不詳 21件
 CODETRANS_PD: dict = _load("codetrans20151001.json")  # pd(国勢調査)用コード変換

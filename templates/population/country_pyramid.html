@@ -14,7 +14,7 @@
 </p>
 <div class="pyramid-viewer">
 {% for year, kind, svg in svgs %}
-    <figure class="pyramid-year chart"{{ '' if year == 2020 else ' hidden' }} data-year="{{ year }}">{{ svg | safe }}</figure>
+    <figure class="pyramid-year chart"{{ '' if year == default_year else ' hidden' }} data-year="{{ year }}">{{ svg | safe }}</figure>
 {% endfor %}
 </div>
 <div id="selects">
@@ -22,7 +22,7 @@
     <input id="pervyear" value="&lt;" type="button"/>
     <select id="year">
 {% for year, kind, svg in svgs %}
-        <option value="{{ year }}"{{ ' selected' if year == 2020 }}>{{ year }}</option>
+        <option value="{{ year }}"{{ ' selected' if year == default_year }}>{{ year }}</option>
 {% endfor %}
     </select>
     <input id="nextyear" value="&gt;" type="button"/>
@@ -31,7 +31,7 @@
 
 <div class="section">
     <h3>{{ m.name }} の男性人口(1980年～{{ census_years[-1] }}年)</h3>
-    <table>
+    <div class="table-responsive"><table>
         <tr>
             <td class="center">年</td>
 {% for year in census_years %}
@@ -46,9 +46,9 @@
 {% endfor %}
         </tr>
 {% endfor %}
-    </table>
+    </table></div>
     <h3>{{ m.name }} の女性人口(1980年～{{ census_years[-1] }}年)</h3>
-    <table>
+    <div class="table-responsive"><table>
         <tr>
             <td class="center">年</td>
 {% for year in census_years %}
@@ -63,12 +63,15 @@
 {% endfor %}
         </tr>
 {% endfor %}
-    </table>
+    </table></div>
 </div>
 
+{% if m.no_age_years or m.age80_years %}
+<p>「-」は Eurostat に数字が無い所です。{% if m.no_age_years %}{{ m.no_age_years | join("年、") }}年は年齢別の数字がありません。{% endif %}{% if m.age80_years %}{{ m.age80_years | join("年、") }}年の「85歳以上」の行は、80歳以上をまとめた数字です。{% endif %}</p>
+{% endif %}
 <div class="section">
     <h3>{{ m.name }} の将来推計人口男性({{ proj_years[0] }}年～{{ proj_years[-1] }}年)</h3>
-    <table>
+    <div class="table-responsive"><table>
         <tr>
             <td class="center">年</td>
 {% for year in proj_years %}
@@ -83,9 +86,9 @@
 {% endfor %}
         </tr>
 {% endfor %}
-    </table>
+    </table></div>
     <h3>{{ m.name }} の将来推計人口女性({{ proj_years[0] }}年～{{ proj_years[-1] }}年)</h3>
-    <table>
+    <div class="table-responsive"><table>
         <tr>
             <td class="center">年</td>
 {% for year in proj_years %}
@@ -100,7 +103,7 @@
 {% endfor %}
         </tr>
 {% endfor %}
-    </table>
+    </table></div>
 {% if m.is_jp %}
     <p>データについては、国立社会保障・人口問題研究所の<a href="https://www.ipss.go.jp/pp-shicyoson/j/shicyoson23/t-page.asp" target="_blank" rel="noopener">『日本の地域別将来推計人口(令和5(2023)年推計)』</a>の47都道府県の合算値を使用しています(市町村・都道府県ページと同一の推計)。</p>
 {% elif m.code == "UK" %}
