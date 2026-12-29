@@ -873,6 +873,9 @@ def main() -> None:
     build_sitemap()
     write_text("_redirects", REDIRECTS + population_redirects + statdb_redirects)
     write_text("_headers", HEADERS)
+    if config["adsense_client"]:  # 広告を売ってよい相手 (AdSense の決まった書き方)
+        write_text("ads.txt", f"google.com, {config['adsense_client'].removeprefix('ca-')}, "
+                              "DIRECT, f08c47fec0942fa0\n")
 
     # スモークチェック (DESIGN.md §10)
     n_html = len(list(PUBLIC.glob("Population/City/*/index.html")))

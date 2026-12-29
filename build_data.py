@@ -56,7 +56,8 @@ def main() -> None:
     print(f"市町村モデル {len(city_models)} 件")
 
     write_json(ROOT / "data" / "cityinfo2015.json", source.load_cityinfo2015())
-    write_json(ROOT / "data" / "cityinfo2025.json", census25.cityinfo())
+    cityinfo2025 = census25.cityinfo()
+    write_json(ROOT / "data" / "cityinfo2025.json", cityinfo2025)
 
     # --- 都道府県 (市町村と同じ) ---
     pref_dir = ROOT / "data" / "population" / "pref"
@@ -113,7 +114,7 @@ def main() -> None:
     print(f"人口ピラミッドモデル {len(masters.CITY_DIC)} 件")
     ipss.close()
 
-    # --- ランキング系 (既存データからの再計算のみ。新規ソース読込は area/tfr のみ) ---
+    # --- ランキング系 (既存データからの再計算のみ。新規ソース読込は tfr のみ) ---
     rank_dir = ROOT / "data" / "rankings"
 
     # 2026-07-06: 平成30年推計の旧CityRanking2045.jsonから、IPSS令和5年推計
@@ -134,7 +135,7 @@ def main() -> None:
             assert len(rows) == len(masters.CITY_DIC) - empty, (name, year, len(rows))
             write_json(rank_dir / f"{name}{year}.json", rows)
 
-    area_ranking = rankings.build_area_ranking(source.load_area())
+    area_ranking = rankings.build_area_ranking(cityinfo2025)
     assert len(area_ranking) == 1741
     write_json(rank_dir / "cityarea.json", area_ranking)
 

@@ -36,7 +36,6 @@ class SourceData:
         self.country_m_dir = base / "CountryM"
         self.country_f_dir = base / "CountryF"
         self.info2015 = base / "2015" / "population2015.json"
-        self.area = base / "Area" / "CityAreaData2015.json"
         self.tfr = base / "Tfr" / "CityTfr.xml"
         root = Path(source_root) / "App_Data"
         self.area_code_list = root / "NAreaCode" / "StandardAreaCodeList.json"
@@ -97,9 +96,6 @@ class SourceData:
 
     def load_cityinfo2015(self) -> list:
         return json.loads(self.info2015.read_text(encoding="utf-8-sig"))
-
-    def load_area(self) -> list:
-        return json.loads(self.area.read_text(encoding="utf-8-sig"))
 
     def load_tfr(self) -> list:
         import xml.etree.ElementTree as ET

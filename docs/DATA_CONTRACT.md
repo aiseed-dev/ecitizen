@@ -258,7 +258,7 @@ JP は `years` 15件(census 10 + projection 5)、非JP は15件
 |---------|------|------|
 | `ranking2050_national.json` | IPSS令和5年推計による2050年ランキング (`code,name,pref_name,value2050,value2020,order2050,order2020`。市町村モデルから計算) | 1,728 (浜通り13町村除く) |
 | `ranking2050_pref/{pref}.json` | 都道府県ビュー (`pref,pref_name,total2050,total2020,cities[]`+県内順位) | 47県 |
-| `cityarea.json` | 旧 `Area/CityAreaData2015.json` + 順位計算 (`団体コード,団体名,面積,参考値,順位`) | 1,741 |
+| `cityarea.json` | `cityinfo2025.json` の面積 + 順位計算 (`code,name,area,order`) | 1,741 |
 | `citytfr.json` | 旧 `Tfr/CityTfr.xml` を JSON化 + 順位計算・除外フィルタ適用済み (`code,url,name,tfr,order`) | 東京都区部除く |
 | `aging{2025,2020}.json`・`young{2025,2020}.json` | 高齢化率・年少人口割合 (市町村モデルの census の index から計算。人口 0 の市町村は除く) | 1,741 / 1,740 |
 | `city_aging_oldold_2045.json` | `data/population/city/*.json` の projection index から再計算 (65歳以上/75歳以上の 2015→2045 増減) | 1,682 |
@@ -489,7 +489,7 @@ Eurostat に値が無い所は `null` (§2.4)。
 | `f1` | `ToString("0.0")` / `Math.Round(x,1,AwayFromZero)` | `11.649 → "11.6"`, `0.25 → "0.3"` |
 | `numf1` | `ToString("#,##0.0")` | `1741.26 → "1,741.3"` |
 | `dstr` | `double.ToString()` | `1121.26 → "1121.26"`, `100.0 → "100"` |
-| `numz` | `ZinkoHyoji()` (`p==0 ? "-" : ToString("#,##0")`) | `0 → "-"`, `1234 → "1,234"` |
+| `numz` | (null を「-」にする `num`) | `null → "-"`, `0 → "0"`, `1234 → "1,234"` |
 
 丸めは常に **round-half-away-from-zero** (Python 既定の銀行丸めは使用しない)。
 

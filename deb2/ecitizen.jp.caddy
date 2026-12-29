@@ -374,6 +374,14 @@ ecitizen.jp, www.ecitizen.jp {
 			file {canon} {canon}/index.html
 		}
 		redir @case {canon} 301
+		# the old site took /Sac/1 for /Sac/01, and showed the front page for any other number
+		@sac1 path_regexp sac1 ^/(?i:sac)/([1-9])/?$
+		redir @sac1 /sac/0{re.sac1.1} 301
+		@sac {
+			path /sac/*
+			not file {path} {path}/index.html
+		}
+		redir @sac /sac 301
 		# indicators that e-Stat no longer has
 		@gone {
 			path /Ssds/Indicators/*

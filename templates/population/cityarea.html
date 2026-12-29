@@ -4,12 +4,12 @@
 {% block content %}
 <h2>市区町村の面積ランキング</h2>
 <p>
-    市区町村を面積の大きい順に並べてみました。平成の合併で高山市のように大阪府より面積の広い市町村も誕生しています。データは、国土地理院の「全国都道府県市区町村別面積調」の平成27年(2015年)10月1日時点のものを使用しています。
+    市区町村を面積の大きい順に並べてみました。平成の合併で高山市のように大阪府より面積の広い市町村も誕生しています。データは、国土地理院の「令和7年全国都道府県市区町村別面積調」(2025年10月1日時点)で、令和7年国勢調査の表から取りました。
 </p>
 <div class="table-responsive">
     <table class="ectable">
         <thead>
-        <tr><th>順位</th><th>コード</th><th>市区町村名</th><th>面積(k㎡)</th><th>備考</th></tr>
+        <tr><th>順位</th><th>コード</th><th>市区町村名</th><th>面積(k㎡)</th></tr>
         </thead>
         <tbody>
 {% for c in rows %}
@@ -18,14 +18,13 @@
             <td>{{ c.code }}</td>
             <td><a href="/Population/City/{{ c.code }}">{{ prefs[c.code[:2]] }}{{ c.name }}</a></td>
             <td class="wright">{{ c.area | numf2 }}</td>
-            <td>{{ c.note }}</td>
         </tr>
 {% endfor %}
         </tbody>
     </table>
 </div>
 <p>
-    ※備考の*は、境界未定がある市区町村で、面積は便宜上の概算数値です。<br/>
-    出典:国土地理院 <a href="http://www.gsi.go.jp/KOKUJYOHO/MENCHO-title.htm" target="_blank" rel="noopener">全国都道府県市区町村別面積調</a>
+    ※面積は参考の数字です。境界が決まっていない市区町村もあります。<br/>
+    出典: 国土地理院「令和7年全国都道府県市区町村別面積調」、令和7年国勢調査 (総務省)
 </p>
 {% endblock %}

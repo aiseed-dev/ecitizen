@@ -23,10 +23,9 @@ def assign_rank(items: list, key: callable, reverse: bool = True) -> None:
         item["order"] = order
 
 
-def build_area_ranking(raw: list) -> list:
-    """旧 PopulationClass.AreaSort() の移植 (面積降順・同順位あり)。"""
-    rows = [{"code": r["団体コード"], "name": r["団体名"], "area": r["面積"], "note": r["参考値"]}
-            for r in raw]
+def build_area_ranking(cityinfo: list) -> list:
+    """旧 PopulationClass.AreaSort() の移植 (面積降順・同順位あり)。cityinfo は2025年の基本情報。"""
+    rows = [{"code": r["code"], "name": r["name"], "area": r["area"]} for r in cityinfo]
     rows.sort(key=lambda r: -r["area"])
     assign_rank(rows, key=lambda r: r["area"])
     return rows

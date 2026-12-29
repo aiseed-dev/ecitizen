@@ -49,8 +49,8 @@ def dstr(v) -> str:
 
 
 def numz(v) -> str:
-    """旧 Country.cshtml の ZinkoHyoji() — 0 (データなし扱い) は「-」。"""
-    if not v:
+    """国のページの人口。数字が無い所 (None) は「-」、0 は 0 のまま。"""
+    if v is None:
         return "-"
     return num(v)
 
