@@ -40,4 +40,5 @@
 - [x] Phase 5 (一部): 404.html、sitemap.xml (全ページ自動生成)
 - [x] 配信先を Cloudflare Pages から deb2 (自前のサーバー、Caddy) に変更し、
       旧 URL の転送ごと配置 (2026-12-28。DEPLOY.md)
-- [ ] Phase 5 (残り): 本番切替 (DNS を deb2 に向ける。DEPLOY.md §5)
+- [x] Phase 5 (残り): 本番切替 (2026-12-29 に DNS を deb2 に向けた。ページ、転送、広告を本番で確認)
+- [ ] AdSense の画面で、ecitizen.jp の自動広告をオフにする (DESIGN.md K6。2026-12-29 の時点では画面の下に出る)
