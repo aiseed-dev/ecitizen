@@ -12,7 +12,7 @@ ecitizen (統計メモ帳 / ecitizen.jp) の日常運用の手順書。
 ```
 外部データ取得 (tools/fetch_*.py、必要な時だけ)
       ↓
-build_data.py    … 取得層: data/ に中間JSONを生成 (約11秒)
+build_data.py    … 取得層: data/ に中間JSONを生成 (数秒)
       ↓
 generate.py --clean … 描画層: public/ にサイト一式を生成 (約3分半)
       ↓
