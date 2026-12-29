@@ -122,7 +122,7 @@ ANDROID_HOME=$HOME/Android/sdk .venv/bin/flet build apk --yes   # APK (→ build
 ```bash
 cd statdb_app
 ~/flutter/bin/flutter analyze
-~/flutter/bin/flutter build web --base-href /Statdb/
+~/flutter/bin/flutter build web --base-href /Statdb/ --no-web-resources-cdn
 # → generate.py が build/web を public/Statdb/ に取り込む
 ```
 

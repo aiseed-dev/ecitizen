@@ -58,6 +58,7 @@ Future<void> main() async {
   runApp(const StatdbApp());
 }
 
+// pathParameters は go_router が復号済み。もう一度復号すると日本語で例外になる
 final _router = GoRouter(
   routes: [
     GoRoute(path: '/', builder: (_, s) => const HomeScreen()),
@@ -74,7 +75,7 @@ final _router = GoRouter(
       builder: (_, s) => TreeScreen(
         kind: int.parse(s.pathParameters['kind']!),
         code: s.pathParameters['code']!,
-        path: Uri.decodeComponent(s.pathParameters['path']!),
+        path: s.pathParameters['path']!,
       ),
     ),
     GoRoute(
@@ -82,7 +83,7 @@ final _router = GoRouter(
       builder: (_, s) => TablesScreen(
         kind: int.parse(s.pathParameters['kind']!),
         code: s.pathParameters['code']!,
-        statics: Uri.decodeComponent(s.pathParameters['statics']!),
+        statics: s.pathParameters['statics']!,
       ),
     ),
     GoRoute(path: '/latest', builder: (_, s) => const LatestScreen()),
