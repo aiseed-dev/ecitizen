@@ -28,7 +28,7 @@ git clone https://github.com/aiseed-dev/ecitizen.git && cd ecitizen
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 
-python build_data.py            # data/ に中間 JSON を生成 (約11秒)
+python build_data.py            # data/ に中間 JSON を生成 (数秒)
 python generate.py --clean      # public/ にサイト一式を生成 (約3分半)
 python -m http.server 5012 --directory public
 # → http://localhost:5012/

@@ -255,8 +255,7 @@ def build_country_model(source: SourceData, code: str, ipss, census25) -> dict:
         proj_years = PROJECTION_YEARS
     else:
         census = eurostat.load_census(eurostat.GEO_CODES.get(code, code))
-        projection = (eurostat.load_projection_uk() if code == "UK"
-                     else eurostat.load_projection_eurostat(eurostat.GEO_CODES.get(code, code)))
+        projection = eurostat.load_projection(eurostat.GEO_CODES.get(code, code))
         assert len(census) == 20 and len(census[0]["population"]) == 9, code
         assert len(projection) == 20 and len(projection[0]["population"]) == 6, code
         census_years = COUNTRY_CENSUS_YEARS
@@ -420,10 +419,8 @@ def build_country_pyramid_model(source: SourceData, code: str, ipss, census25) -
         geo = eurostat.GEO_CODES.get(code, code)
         census_m = eurostat.load_census(geo, "M")
         census_f = eurostat.load_census(geo, "F")
-        projection_m = (eurostat.load_projection_uk("M") if code == "UK"
-                        else eurostat.load_projection_eurostat(geo, "M"))
-        projection_f = (eurostat.load_projection_uk("F") if code == "UK"
-                        else eurostat.load_projection_eurostat(geo, "F"))
+        projection_m = eurostat.load_projection(geo, "M")
+        projection_f = eurostat.load_projection(geo, "F")
         census_years = list(enumerate(COUNTRY_CENSUS_YEARS))
         proj_year_cols = list(enumerate(eurostat.COUNTRY_PROJECTION_YEARS))
 

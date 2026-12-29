@@ -37,7 +37,7 @@ def main() -> None:
     args = ap.parse_args()
 
     source = SourceData(args.source)
-    ipss = IpssData()
+    ipss = IpssData(args.source)
     census25 = Census2025(args.source)
 
     # --- 市町村 (census 2020・2025列は令和7年国勢調査、projection は IPSS 令和5年推計) ---
@@ -112,7 +112,6 @@ def main() -> None:
         assert all(len(y["male"]) == 19 and len(y["female"]) == 19 for y in model["years"]), code
         write_json(pyramid_dir / f"{code}.json", model)
     print(f"人口ピラミッドモデル {len(masters.CITY_DIC)} 件")
-    ipss.close()
 
     # --- ランキング系 (既存データからの再計算のみ。新規ソース読込は tfr のみ) ---
     rank_dir = ROOT / "data" / "rankings"

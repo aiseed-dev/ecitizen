@@ -130,8 +130,9 @@
   (`https://www.ipss.go.jp/pp-shicyoson/j/shicyoson23/3kekka/Municipalities/{01..47}.xlsx`)。
   推計の出発点の2020年を含む。旧 `pp{code}.json`
   (平成30年推計、2015～2045年) は**もう使わない**(全面置き換え)。
+  要る数字だけを `data/legacy/Projection2023/population.csv` にまとめて同梱する
+  (`tools/fetch_ipss.py`。元の Excel は `data/raw/ipss/`、git管理外)。
   90～94歳・95歳以上の2区分は合算して「90歳以上」に正規化 (`citizenlib/ipss.py`)。
-  ファイルは1回限りダウンロードし `data/raw/ipss/` にキャッシュ (git管理外)。
 
 ### 2.2 `cityinfo2015.json` — サイドバー基本情報
 
@@ -178,15 +179,15 @@ house2015, house2010`)。描画層は `code` で検索し、無ければサイ�
 - **JP 以外 32 カ国(2026-07-05、Eurostat/ONS へ切替)**:
   - census: **Eurostat `demo_pjangroup`**(男女，年齢(5歳階級)別人口。
     UKも含め全32カ国を1980-2020(9点)で取得。appId不要、認証不要のオープンAPI)。
-    `citizenlib/eurostat.py` の `load_census()`、キャッシュは
-    `data/raw/eurostat/census.json`(`tools/fetch_eurostat.py` で1回限り取得)。
+    `data/legacy/Europe/population.csv` に同梱(`tools/fetch_eurostat.py` が作る)。
+    読むのは `citizenlib/eurostat.py` の `load_census()`。
   - projection: **Eurostat `proj_23np`(EUROPOP2023、基準シナリオ`BSL`)**を
-    1歳刻みから5歳階級に合算(2025-2050、6点)。ただし **UK のみ EUROPOP2023
+    1歳刻みから5歳階級に合算(2025-2050、6点。`data/legacy/Europe/projection.csv`)。
+    ただし **UK のみ EUROPOP2023
     対象外**(EU離脱国のため)なので、代わりに **英国統計局(ONS)
     「National population projections: 2024-based」の Principal projection**
-    (5歳階級・年次データ、`data/raw/ons/uk_ppp_machine_readable.xlsx`、
-    `tools/fetch_ons.py` で1回限り取得)から2025・2030・...・2050年を抜き出す
-    (`citizenlib/eurostat.py` の `load_projection_uk()`)。UK の推計は基準年・
+    (5歳階級・年次データ)から2025・2030・...・2050年を抜き出す
+    (`tools/fetch_ons.py` → `data/legacy/Europe/projection_uk.csv`)。UK の推計は基準年・
     手法が他国と異なるため、その旨を Country/UK ページに脚注として表示する。
   - "EU"(ヨーロッパ連合)は Eurostat の集計コード `EU27_2020` を使う
     (`citizenlib/eurostat.py` の `GEO_CODES`)。
