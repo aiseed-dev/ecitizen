@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>{{ page_title }}</title>
     <link rel="shortcut icon" href="/favicon.ico"/>
-    <link href="/css/site.css" rel="stylesheet"/>
+    <link href="/css/site.css?v={{ config.css_hash }}" rel="stylesheet"/>
 {% if config.ga4_id %}
     <script async src="https://www.googletagmanager.com/gtag/js?id={{ config.ga4_id }}"></script>
     <script>
@@ -64,7 +64,7 @@
 {% else %}
         <div class="own-site">
             <p class="own-site-label">運営者が作ったアプリ</p>
-            <p><a href="https://aiai.aiseed.dev/shoukai/officepress.html">OfficePress: Web サイトを書いて公開するアプリ</a></p>
+            <p><a href="https://aiai.aiseed.dev/shoukai/officepress.html"><img src="/images/officepress.png" alt="OfficePress のダッシュボードの画面" width="1100" height="600" loading="lazy"/>OfficePress: Web サイトを書いて公開するアプリ</a></p>
             <p>投稿を書いて、ボタンで公開します。1 人なら、サーバーは要りません。WordPress の投稿も移せます。無料の試験公開版です (Mac の Apple シリコン、Debian、Ubuntu)。</p>
         </div>
 {% endif %}

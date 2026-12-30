@@ -8,6 +8,7 @@ usage:
 """
 import argparse
 import datetime
+import hashlib
 import json
 import re
 import shutil
@@ -145,6 +146,9 @@ def load_config(path: Path) -> dict:
     defaults["adsense"] = bool(defaults["adsense"] and defaults["adsense_client"])
     # The menu and the home page link to the explorer only when it is built
     defaults["statdb"] = STATDB_WEB.exists()
+    # CSS は 1 日キャッシュされるので、中身が変わったら URL も変える
+    defaults["css_hash"] = hashlib.sha256(
+        (ROOT / "assets" / "css" / "site.css").read_bytes()).hexdigest()[:8]
     return defaults
 
 
@@ -758,6 +762,8 @@ def copy_assets(source: Path) -> None:
     # フォントは配信しない (Web フォント不使用。閲覧側も生成側も
     # システムフォントを使う — リポジトリにフォントは同梱しない)
     (PUBLIC / "images").mkdir(parents=True, exist_ok=True)
+    # サイドバーの紹介の画像 (DESIGN.md K6)
+    shutil.copytree(ROOT / "assets" / "images", PUBLIC / "images", dirs_exist_ok=True)
     wwwroot = source / "wwwroot"
     for name in ("icon36x36.png", "excel.svg"):
         shutil.copy2(wwwroot / "images" / name, PUBLIC / "images" / name)
