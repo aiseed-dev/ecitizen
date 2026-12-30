@@ -153,7 +153,7 @@ ecitizen/
   - ナビ (`Partials/MainNavVar.cshtml` 相当) はドロップダウンを
     CSS hover + クリック (vanilla JS 数十行) で実装。
     active 判定はリクエストパス依存 → 生成時に `nav_active` 変数で確定。
-  - AdSense / Google CSE は現状のまま移植 (レイアウト用クラスのみ自前 CSS に差し替え)。
+  - AdSense / Google CSE は現状のまま移植 (CSE は 2026-12-30 に自前の検索に替えた。§22) (レイアウト用クラスのみ自前 CSS に差し替え)。
     Analytics は GA4 タグに更新 (D4)。
 - アセットパイプライン: 旧 `wwwroot` からは images / favicon.ico /
   robots.txt のみコピー。**bootstrap・jQuery・HighCharts・DHTMLX・
@@ -1146,3 +1146,18 @@ X-13ARIMA-SEATS を中心に。もう、Linux中心でいいです」。
 - /Ssds/Indicators/{項目コード} — 項目別の47都道府県×年の表+順位
   (約3,300ページ)。**v1はグラフなしの表のみ** (matplotlibで3,300枚の
   チャートはビルド時間が跳ねるため、チャート追加は次段で判断)
+
+## 22. サイト内検索 (2026-12-30)
+
+Google の検索 (CSE) をやめ、自前にした。外のプログラムも外への通信も使わない。
+
+- **一覧**: `generate.py` の `build_search` が、全ページの題名と e-Stat の統計の名前
+  (`data/statdb/catalog.json`) から `/search/index.json` を作る (約1.1MB、圧縮して約110KB)。
+  並べ方だけが違うランキング (inc / rate / code) は入れない
+- **探し方**: `/search/` で `assets/js/search.js` がブラウザの中で探す。空白で区切ると、
+  全部の言葉を含む物だけ。全角と半角、大文字と小文字、ヶとケを区別しない。
+  市区町村コード (5桁、6桁) でも探せる。ページの本文は探さない
+- **探した言葉を送らない**: `site.js` が言葉を URL の `#` の後ろに置くので、サーバーと
+  Cloudflare の記録に残らない (プライバシーポリシー 3)
+- CSS、JS、紹介の画像の URL には、中身から作る印 (`?v=`) を付ける。1日のキャッシュの間も、
+  新しいページが古い CSS と JS で動くことは無い

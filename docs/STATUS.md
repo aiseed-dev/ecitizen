@@ -36,7 +36,7 @@
       ビルド時SVG (旧CountryBy4AgeGroupの置き換え)
 - [x] 静的コンテンツ: /about/ /privacy/ /gdp/ /gdp/fertility-rate-and-gdp/
       /io/ /excel-vba/ (旧Razorから本文抽出して移植。/Search は廃止APIのため
-      移植せず、ヘッダーの検索フォームで代替)
+      移植せず、自前の検索 /search/ で代替。DESIGN.md §22)
 - [x] Phase 5 (一部): 404.html、sitemap.xml (全ページ自動生成)
 - [x] 配信先を Cloudflare Pages から deb2 (自前のサーバー、Caddy) に変更し、
       旧 URL の転送ごと配置 (2026-12-28。DEPLOY.md)
@@ -49,3 +49,4 @@
 - [x] 広告を休止した (2026-12-30、DESIGN.md K6)
 - [x] 統計APIエクスプローラに BIZ UDPゴシックを入れ、Google のフォントを読まないようにした
       (2026-12-30、DESIGN.md K9)
+- [x] 検索欄を Google から自前の検索に替えた (2026-12-30、DESIGN.md §22)

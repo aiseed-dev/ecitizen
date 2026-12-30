@@ -9,6 +9,7 @@ usage:
 import argparse
 import datetime
 import hashlib
+import html as html_lib
 import json
 import re
 import shutil
@@ -146,9 +147,12 @@ def load_config(path: Path) -> dict:
     defaults["adsense"] = bool(defaults["adsense"] and defaults["adsense_client"])
     # The menu and the home page link to the explorer only when it is built
     defaults["statdb"] = STATDB_WEB.exists()
-    # CSS は 1 日キャッシュされるので、中身が変わったら URL も変える
-    defaults["css_hash"] = hashlib.sha256(
-        (ROOT / "assets" / "css" / "site.css").read_bytes()).hexdigest()[:8]
+    # CSS、JS、画像はキャッシュされるので、中身が変わったら URL も変える
+    digest = hashlib.sha256()
+    for d in ("css", "js", "images"):
+        for p in sorted((ROOT / "assets" / d).iterdir()):
+            digest.update(p.read_bytes())
+    defaults["asset_hash"] = digest.hexdigest()[:8]
     return defaults
 
 
@@ -470,8 +474,7 @@ def build_static_pages(ctx_common: dict, source: Path) -> None:
 
     本文は旧 Razor から抽出済みの素の HTML (templates/static/)。
     参照している旧 /images/ アセットもコピーする。
-    旧 /Search (Google AFS の廃止API) は移植しない — ヘッダーの検索フォームが
-    google.co.jp/cse に直接POSTするため専用ページは不要。
+    旧 /Search (Google AFS の廃止API) の代わりは /search/ (build_search)。
     /contacts/ は廃止 (K2)。Pages は 410 を返せないため 404 に落ちる。
     """
     env = make_env()
@@ -499,20 +502,66 @@ def build_static_pages(ctx_common: dict, source: Path) -> None:
     print(f"静的ページ {len(titles)} + 404 / 画像 {len(media_refs)} 枚")
 
 
+def page_address(rel: str) -> str:
+    """public/ の下のフォルダー → ページの URL。"""
+    # The old site, and the links in the pages, have no slash below these sections
+    bare = rel.count("/") and rel.split("/")[0] in ("Population", "Ssds", "Lc", "Lg", "sac")
+    return "/" if rel == "." else f"/{rel}" if bare else f"/{rel}/"
+
+
 def build_sitemap() -> None:
     """sitemap.xml (Phase 5)。public/ 内の index.html から生成する。"""
     urls = []
     for p in sorted(PUBLIC.rglob("index.html")):
         rel = p.parent.relative_to(PUBLIC).as_posix()
-        # The old site, and the links in the pages, have no slash below these sections
-        bare = rel.count("/") and rel.split("/")[0] in ("Population", "Ssds", "Lc", "Lg", "sac")
-        rel = "" if rel == "." else rel if bare else rel + "/"
-        urls.append(f"  <url><loc>https://ecitizen.jp/{rel}</loc></url>")
+        urls.append(f"  <url><loc>https://ecitizen.jp{page_address(rel)}</loc></url>")
     body = ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
             + "\n".join(urls) + "\n</urlset>\n")
     write_text("sitemap.xml", body)
     print(f"sitemap.xml {len(urls)} URL")
+
+
+# 検索の結果の見出しと、その見出しに入れるページの URL の初め。上から順に当てる
+SEARCH_GROUPS = [
+    ("人口", ("Population",)),
+    ("都道府県ランキング", ("Ssds",)),
+    ("e-Stat の統計", ("Statdb",)),
+    ("そのほか", ("",)),
+]
+
+
+def build_search(ctx_common: dict) -> None:
+    """サイト内検索 (DESIGN.md §22): 題名の一覧 /search/index.json と、探すページ /search/。"""
+    order = ["Population", "Population/City", "Population/CityPyramid", "Population/Prefecture",
+             "Population/PrefPyramid", "Population/Country", "Population/CountryPyramid"]
+    groups = {name: [] for name, _ in SEARCH_GROUPS}
+    for p in sorted(PUBLIC.rglob("index.html")):
+        rel = p.parent.relative_to(PUBLIC).as_posix()
+        # 同じ題名で並べ方だけが違うランキングは、人口順だけ
+        if rel in ("Statdb", "search") or re.search(r"/(inc|rate|code)$", rel):
+            continue
+        m = re.search(r"<title>(.*?)</title>", p.read_text(encoding="utf-8"), re.S)
+        title = html_lib.unescape(m[1].strip()).removesuffix(" - 統計メモ帳")
+        title = re.sub(" の都道府県ランキング$", " - 都道府県ランキング", title)
+        name = next(n for n, tops in SEARCH_GROUPS if rel.startswith(tops))
+        section = rel if rel == "Population" else rel.rpartition("/")[0]
+        rank = order.index(section) if section in order else len(order)
+        groups[name].append((rank, page_address(rel), title))
+    if ctx_common["config"]["statdb"]:
+        groups["e-Stat の統計"].append((0, "/Statdb/", "統計データAPI エクスプローラ"))
+        catalog = ROOT / "data" / "statdb" / "catalog.json"
+        for s in json.loads(catalog.read_text(encoding="utf-8"))["stats"] if catalog.exists() else []:
+            area = " (小地域・地域メッシュ)" if s["kind"] == 2 else ""
+            groups["e-Stat の統計"].append(
+                (1, f"/Statdb/#/stats/{s['kind']}/{s['id']}", f"{s['name']} - {s['gov_org']}{area}"))
+    data = compact_json([{"name": n, "items": [i[1:] for i in sorted(v, key=lambda i: i[0])]}
+                         for n, v in groups.items()])
+    write_text("search/index.json", data)
+    write_text("search/index.html", make_env().get_template("search.html").render(
+        dict(ctx_common, nav_active="", page_title="サイト内検索 - 統計メモ帳",
+             index_hash=hashlib.sha256(data.encode()).hexdigest()[:8])))
+    print(f"検索 {sum(len(v) for v in groups.values())} 件 / {len(data.encode()) // 1024} KB")
 
 
 _SAC_TYPES = ["都道府県", "政令指定都市", "中核市", "特例市", "市", "町", "村", "特別区", "区"]
@@ -880,6 +929,10 @@ def main() -> None:
     else:
         statdb_redirects += "/Statdb* https://www.e-stat.go.jp/stat-search/database 302\n"
     build_sitemap()
+    build_search({
+        "config": config, "build_year": args.build_year,
+        "prefs": masters.PREF_CODE,
+    })
     write_text("_redirects", REDIRECTS + population_redirects + statdb_redirects)
     write_text("_headers", HEADERS)
     if config["adsense_client"]:  # 広告を売ってよい相手 (AdSense の決まった書き方)

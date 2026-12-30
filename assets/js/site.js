@@ -23,6 +23,14 @@
         });
     });
 
+    // サイト内検索: 探す言葉を # の後ろに置き、サーバーに送らない (search.js が読む)
+    document.querySelectorAll("form[action='/search/']").forEach(function (form) {
+        form.addEventListener("submit", function (e) {
+            e.preventDefault();
+            location.href = "/search/#" + encodeURIComponent(form.elements.q.value.trim());
+        });
+    });
+
     // 県セレクタ: /Population/CityList/{pref}.json を取得してリンクを差し替える
     // (旧 City.cshtml の changePref/linklist の置き換え)。
     // data-link-base = リンク先の接頭辞、data-list = 差し替える ul の id

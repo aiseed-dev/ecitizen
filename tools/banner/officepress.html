@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<!-- サイドバーの OfficePress の紹介の画像 (DESIGN.md K6)。書いてある特徴は
+     https://aiai.aiseed.dev/shoukai/officepress.html で 2026-12-30 に確かめた。
+     作り直し方: docs/MANUAL.md §8 -->
+<html lang="ja"><meta charset="utf-8">
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { width: 360px; height: 400px; font-family: "BIZ UDPGothic"; color: #1f2d33; background: #fff; position: relative; overflow: hidden; }
+.top { height: 214px; background: linear-gradient(135deg, #165E83 0 58%, #1B6E3C 58.2%); color: #fff; padding: 18px 20px; }
+.name { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: bold; letter-spacing: .02em; }
+.name svg { width: 28px; height: 28px; border-radius: 6px; box-shadow: 0 0 0 1.5px #ffffff88; }
+h1 { font-size: 24px; line-height: 1.4; margin-top: 12px; }
+.art { position: absolute; left: 0; top: 118px; }
+ul { list-style: none; padding: 0 20px; position: absolute; top: 254px; }
+li { font-size: 17px; font-weight: bold; line-height: 34px; padding-left: 30px; position: relative; white-space: nowrap; }
+li::before { content: ""; position: absolute; left: 0; top: 7px; width: 20px; height: 20px; border-radius: 50%; background: #1B6E3C; }
+li::after { content: ""; position: absolute; left: 7px; top: 10.500px; width: 4px; height: 8px; border: solid #fff; border-width: 0 2.500px 2.500px 0; transform: rotate(42deg); }
+</style>
+<div class="top">
+  <div class="name"><svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs><clipPath id="bg"><rect width="64" height="64" rx="14"/></clipPath><clipPath id="win"><rect x="10" y="13" width="44" height="38" rx="3"/></clipPath></defs><g clip-path="url(#bg)"><rect width="64" height="64" fill="#1B6E3C"/><path d="M64 0L64 64L0 64Z" fill="#165E83"/></g><g clip-path="url(#win)"><rect x="10" y="13" width="44" height="38" fill="#FFFFFF"/><rect x="10" y="13" width="44" height="8" fill="#CFE0E8"/></g><g fill="#165E83"><circle cx="15" cy="17" r="1.6"/><circle cx="20" cy="17" r="1.6"/><rect x="25" y="15.5" width="25" height="3" rx="1.5" fill="#FFFFFF"/><rect x="15" y="25" width="22" height="4" rx="2"/><rect x="33" y="33" width="16" height="3" rx="1.5"/><rect x="33" y="38.5" width="16" height="3" rx="1.5"/><rect x="33" y="44" width="10" height="3" rx="1.5"/></g><rect x="15" y="33" width="14" height="14" rx="1.5" fill="#1B6E3C"/><path d="M17 45l4-6 2.500 3.200 1.800-2.200 2.200 5z" fill="#FFFFFF"/></svg> OfficePress</div>
+  <h1>文書を書くように、<br>Web サイトを書く。</h1>
+</div>
+<svg class="art" width="360" height="140" viewBox="0 0 360 140">
+  <g filter="drop-shadow(0 2px 5px #0005)">
+    <rect x="22" y="22" width="112" height="100" rx="5" fill="#fff"/>
+  </g>
+  <rect x="34" y="34" width="62" height="8" rx="2" fill="#165E83"/>
+  <g fill="#c9d3d8"><rect x="34" y="50" width="88" height="5" rx="2"/><rect x="34" y="60" width="80" height="5" rx="2"/><rect x="34" y="70" width="86" height="5" rx="2"/></g>
+  <rect x="34" y="82" width="42" height="30" rx="2" fill="#1B6E3C"/><path d="M39 107l9-13 6 8 5-6 9 11z" fill="#fff"/>
+  <g fill="#c9d3d8"><rect x="82" y="84" width="40" height="5" rx="2"/><rect x="82" y="94" width="36" height="5" rx="2"/><rect x="82" y="104" width="40" height="5" rx="2"/></g>
+  <g filter="drop-shadow(0 2px 4px #0005)"><rect x="146" y="54" width="62" height="32" rx="16" fill="#F2B632"/></g>
+  <text x="177" y="75.500" font-size="15" font-weight="bold" text-anchor="middle" fill="#1f2d33">公開</text>
+  <g filter="drop-shadow(0 2px 5px #0005)"><rect x="220" y="22" width="120" height="100" rx="6" fill="#fff"/></g>
+  <path d="M220 28a6 6 0 0 1 6-6h108a6 6 0 0 1 6 6v10H220z" fill="#cfe0e8"/>
+  <g fill="#165E83"><circle cx="229" cy="30" r="2.500"/><circle cx="237" cy="30" r="2.500"/><circle cx="245" cy="30" r="2.500"/></g>
+  <rect x="254" y="26.500" width="78" height="7" rx="3.500" fill="#fff"/>
+  <rect x="228" y="45" width="104" height="30" rx="2" fill="#1B6E3C"/><path d="M262 71l12-18 8 10 6-7 11 15z" fill="#fff"/>
+  <rect x="228" y="82" width="58" height="7" rx="2" fill="#165E83"/>
+  <g fill="#c9d3d8"><rect x="228" y="95" width="104" height="5" rx="2"/><rect x="228" y="105" width="92" height="5" rx="2"/></g>
+</svg>
+<ul>
+  <li>1 人なら、サーバー不要</li>
+  <li>WordPress の投稿も移せる</li>
+  <li>投稿ごとに前の版に戻せる</li>
+  <li>無料（試験公開版）</li>
+</ul>
+</html>

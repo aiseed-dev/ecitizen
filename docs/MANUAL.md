@@ -172,6 +172,15 @@ Cloudflare の画面と DNS は**運営者が触る**。
 運営者が作ったアプリの紹介が出て、プライバシーポリシーの文も切り替わる。
 `ads.txt` は `adsense_client` があれば、休止中も作る。
 
+紹介の画像 (`assets/images/officepress.png`) は `tools/banner/officepress.html` を
+Chrome で撮った物。書いてある特徴は、紹介ページと合わせること。
+
+```bash
+google-chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 \
+  --window-size=360,400 --screenshot=/tmp/op.png "file://$PWD/tools/banner/officepress.html"
+.venv/bin/python -c "from PIL import Image; Image.open('/tmp/op.png').convert('RGB').quantize(128, dither=0).save('assets/images/officepress.png', optimize=True)"
+```
+
 ## 9. git 運用
 
 - 機能単位でローカルコミット (日本語の説明的メッセージ)

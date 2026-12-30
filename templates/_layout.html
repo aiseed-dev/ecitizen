@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>{{ page_title }}</title>
     <link rel="shortcut icon" href="/favicon.ico"/>
-    <link href="/css/site.css?v={{ config.css_hash }}" rel="stylesheet"/>
+    <link href="/css/site.css?v={{ config.asset_hash }}" rel="stylesheet"/>
 {% if config.ga4_id %}
     <script async src="https://www.googletagmanager.com/gtag/js?id={{ config.ga4_id }}"></script>
     <script>
@@ -29,11 +29,9 @@
         </button>
         <div class="nav-area">
             {% include "partials/_mainnav.html" %}
-            <form class="search-form" action="https://www.google.co.jp/cse" id="cse-search-box">
-                <input type="hidden" name="cx" value="partner-pub-1546885182692889:4131539261"/>
-                <input type="hidden" name="ie" value="UTF-8"/>
+            <form class="search-form" action="/search/">
                 <input type="text" name="q" size="15" aria-label="サイト内検索"/>
-                <input type="submit" name="sa" value="検索"/>
+                <input type="submit" value="検索"/>
             </form>
         </div>
     </div>
@@ -64,8 +62,8 @@
 {% else %}
         <div class="own-site">
             <p class="own-site-label">運営者が作ったアプリ</p>
-            <p><a href="https://aiai.aiseed.dev/shoukai/officepress.html"><img src="/images/officepress.png" alt="OfficePress のダッシュボードの画面" width="1100" height="600" loading="lazy"/>OfficePress: Web サイトを書いて公開するアプリ</a></p>
-            <p>投稿を書いて、ボタンで公開します。1 人なら、サーバーは要りません。WordPress の投稿も移せます。無料の試験公開版です (Mac の Apple シリコン、Debian、Ubuntu)。</p>
+            <a href="https://aiai.aiseed.dev/shoukai/officepress.html"><img src="/images/officepress.png?v={{ config.asset_hash }}" alt="OfficePress: 文書を書くように、Web サイトを書く。1 人なら、サーバー不要。WordPress の投稿も移せる。投稿ごとに前の版に戻せる。無料（試験公開版）。" width="720" height="800" loading="lazy"/>OfficePress を見る</a>
+            <p>Mac (Apple シリコン)、Debian、Ubuntu で動きます。</p>
         </div>
 {% endif %}
 {% block rightside_under %}{% endblock %}
@@ -135,7 +133,7 @@
     <p class="estat-notice">このサービスは、政府統計総合窓口(e-Stat)のAPI機能を使用していますが、サービスの内容は国によって保証されたものではありません。</p>
     <p class="copyright">Copyright &copy; 2011 - {{ build_year }} ecitizen.jp All Rights Reserved.</p>
 </footer>
-<script src="/js/site.js" defer></script>
+<script src="/js/site.js?v={{ config.asset_hash }}" defer></script>
 {% block add_script %}{% endblock %}
 </body>
 </html>

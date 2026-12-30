@@ -1,0 +1,16 @@
+{% extends "_layout.html" %}
+{# サイト内検索 (DESIGN.md §22)。/search/index.json をブラウザの中で探す。
+   探す言葉は # の後ろに置くので、サーバーには届かない (site.js)。 #}
+
+{% block content %}
+<h2>サイト内検索</h2>
+<form class="search-page" action="/search/">
+    <input type="search" name="q" aria-label="探す言葉" placeholder="例: 新宿区、高齢化率、国勢調査"/>
+    <input type="submit" value="検索"/>
+</form>
+<noscript><p>検索には JavaScript が要ります。<a href="/Population/">世界と日本の人口</a>と<a href="/Ssds">都道府県ランキング</a>からも探せます。</p></noscript>
+<p id="search-status" role="status"></p>
+<div id="search-results" data-index="/search/index.json?v={{ index_hash }}"></div>
+{% endblock %}
+
+{% block add_script %}<script src="/js/search.js?v={{ config.asset_hash }}" defer></script>{% endblock %}
