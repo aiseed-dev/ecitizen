@@ -46,3 +46,4 @@
 - [x] データのダウンロードを xlsx に変更 (2026-12-29。officework で作る。DATA_CONTRACT §3.4.1)
 - [x] Phase 5 (残り): 本番切替 (2026-12-29 に DNS を deb2 に向けた。ページ、転送、広告を本番で確認)
 - [x] AdSense の画面で、ecitizen.jp の自動広告をオフにした (DESIGN.md K6。2026-12-29 に消えたことを確認)
+- [x] 広告を休止した (2026-12-30、DESIGN.md K6)

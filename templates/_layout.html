@@ -15,7 +15,7 @@
         gtag('config', '{{ config.ga4_id }}');
     </script>
 {% endif %}
-{% if config.adsense_client %}
+{% if config.adsense %}
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ config.adsense_client }}" crossorigin="anonymous"></script>
 {% endif %}
 {% block head_extra %}{% endblock %}
@@ -42,7 +42,7 @@
 <div class="layout">
     <main class="main-section">
 {% block content %}{% endblock %}
-{% if config.adsense_client %}
+{% if config.adsense %}
         <div class="ad ad-banner">
             <ins class="adsbygoogle" style="display:block"
                  data-full-width-responsive="true"
@@ -54,12 +54,18 @@
     </main>
     <aside class="sidebar">
 {% block rightside_upper %}{% endblock %}
-{% if config.adsense_client %}
+{% if config.adsense %}
         <div class="ad ad-rect">
             <ins class="adsbygoogle" style="display:inline-block;width:300px;height:250px"
                  data-ad-client="{{ config.adsense_client }}"
                  data-ad-slot="{{ config.adsense_slot_rect }}"></ins>
             <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+        </div>
+{% else %}
+        <div class="own-site">
+            <p class="own-site-label">運営者のほかのサイト</p>
+            <p><a href="https://aiai.aiseed.dev/">aiai — AI 時代の AI 活用法</a></p>
+            <p>同じことを、AI に何度も頼んでいませんか。チャットの履歴から、何をアプリにするかを AI と一緒に考えるサイトです。</p>
         </div>
 {% endif %}
 {% block rightside_under %}{% endblock %}

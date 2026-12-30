@@ -26,7 +26,7 @@ python generate.py --clean   # public/ を作る
   `data/statdb/` (カタログ) が入る。どちらも git 管理外なので、
   新しい PC では [MANUAL.md](MANUAL.md) §2 と §5.2 で先に作る
 - 広告と GA4 の番号は `config.json` (git 管理外、MANUAL.md §8)。
-  無いままビルドすると広告の無いサイトになる
+  広告は休止中 (2026-12-30 から。`"adsense": true` で戻る)
 
 ## 2. ページを置く
 

@@ -137,10 +137,12 @@ def make_env() -> Environment:
 
 
 def load_config(path: Path) -> dict:
-    defaults = {"ga4_id": "", "adsense_client": "",
+    defaults = {"ga4_id": "", "adsense": False, "adsense_client": "",
                 "adsense_slot_banner": "", "adsense_slot_rect": ""}
     if path.exists():
         defaults.update(json.loads(path.read_text(encoding="utf-8")))
+    # 広告は休止中 (2026-12-30、DESIGN.md K6)。"adsense": true で戻る。ads.txt は休止中も置く
+    defaults["adsense"] = bool(defaults["adsense"] and defaults["adsense_client"])
     # The menu and the home page link to the explorer only when it is built
     defaults["statdb"] = STATDB_WEB.exists()
     return defaults
@@ -474,6 +476,7 @@ def build_static_pages(ctx_common: dict, source: Path) -> None:
     media_refs = set()
     for slug, title in titles.items():
         body = (static_dir / (slug.replace("/", "__") + ".html")).read_text(encoding="utf-8")
+        body = env.from_string(body).render(config=ctx_common["config"])
         media_refs.update(re.findall(r'(?:src|href)="(/images/[^"]+)"', body))
         html = env.get_template("static_page.html").render(
             dict(ctx_common, nav_active="", body=body, page_title=title))

@@ -156,6 +156,7 @@ Cloudflare の画面と DNS は**運営者が触る**。
 ```json
 {
   "ga4_id": "G-XXXXXXXXXX",
+  "adsense": false,
   "adsense_client": "ca-pub-XXXXXXXXXXXXXXXX",
   "adsense_slot_banner": "0000000000",
   "adsense_slot_rect": "0000000000"
@@ -163,6 +164,9 @@ Cloudflare の画面と DNS は**運営者が触る**。
 ```
 
 未設定 (ファイルなし) の場合、GA4/AdSense タグは出力されない。
+広告は `"adsense": true` の時だけ出る (2026-12-30 から休止中)。休止中は、代わりに
+運営者のほかのサイトの紹介が出て、プライバシーポリシーの文も切り替わる。
+`ads.txt` は `adsense_client` があれば、休止中も作る。
 
 ## 9. git 運用
 
