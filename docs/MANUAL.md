@@ -26,7 +26,7 @@ cd ~/dev/ecitizen
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 
-# チャート用フォント (リポジトリに同梱しない)
+# チャートと Statdb アプリのフォント (リポジトリに同梱しない)
 sudo apt install fonts-morisawa-bizud-gothic
 
 # e-Stat appId (Statdb カタログ取得に必要)
@@ -128,6 +128,10 @@ cd statdb_app
 ```
 
 - アプリID: `dev.aiseed.ecitizen`
+- フォント: BIZ UDPゴシックをアプリに入れる (DESIGN.md K9)。`statdb_app/fonts/` の物は
+  システムのフォント (§1 の `fonts-morisawa-bizud-gothic`) へのリンクなので、
+  ビルドする PC にこのパッケージが要る。
+  確認: `/Statdb/` を開き、`fonts.gstatic.com` への通信が無いこと
 - Web のデータ参照先は同一オリジン `/Statdb/data` を自動解決。
   開発時は `--dart-define=STATDB_DATA_BASE=http://localhost:5012/Statdb/data`
 

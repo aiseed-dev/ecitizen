@@ -41,4 +41,8 @@ Copyright (C) aiseed.dev
 フォントはリポジトリに同梱しない。チャート生成 (matplotlib) と
 テストは、ビルド環境にインストールされたモリサワ BIZ UDゴシック
 (SIL OFL 1.1。Debian/Ubuntu は fonts-morisawa-bizud-gothic) を使う。
-配信サイト・アプリもフォントを同梱・配信しない (システムフォント方針)。
+配信サイトのページはフォントを配信しない (システムフォント方針)。
+Statdb アプリ (`/Statdb/`) だけは、BIZ UDPゴシック Regular を入れて配る
+(Copyright 2022 The BIZ UDGothic Project Authors
+(https://github.com/googlefonts/morisawa-biz-ud-gothic)、SIL OFL 1.1
+https://scripts.sil.org/OFL )。

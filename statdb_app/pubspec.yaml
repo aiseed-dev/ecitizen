@@ -66,8 +66,15 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # フォントは同梱しない (名前指定のみ。無ければ OS 既定にフォールバック)。
-  # テストはシステムの BIZ UD を使う (fonts-morisawa-bizud-gothic)
+  # BIZ UDPゴシックをアプリに入れる (DESIGN.md K9)。Web 版の CanvasKit は
+  # 閲覧側のフォントを使えず、入れないと Google から読むため。
+  # fonts/ の物はシステムのフォントへのリンク (fonts-morisawa-bizud-gothic)。
+  # 名前は Roboto にする。CanvasKit は Roboto という名前の物が無いと Google へ
+  # 取りに行く。2 つの名前で入れると、4.7MB を 2 回読む。
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: fonts/BIZUDPGothic-Regular.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

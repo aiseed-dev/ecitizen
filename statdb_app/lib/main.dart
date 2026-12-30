@@ -4,6 +4,7 @@
 /// go_router のルートとして踏襲する (ブックマーク互換は _redirects で吸収)。
 library;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,13 +14,17 @@ import 'data.dart';
 
 final data = StatdbData();
 
-/// 日本語フォントの選択 (Flet 版と同方針: 同梱せず名前指定のみ。
-/// インストール済みなら使われ、無ければ OS 既定にフォールバック)。
+/// 日本語フォントの選択 (PC とスマホの版だけ。インストール済みなら使われ、
+/// 無ければ OS 既定にフォールバック)。Web 版は閲覧側のフォントを使えないので、
+/// アプリに入れた BIZ UDPゴシック ([webFont]) だけで描く。
 const fontChoices = [
   ('BIZ UDゴシック', 'BIZ UDPGothic'),
   ('教科書体 (Klee One)', 'Klee One'),
   ('OS 標準', 'system'),
 ];
+
+/// pubspec.yaml で BIZ UDPゴシックに付けた名前。
+const webFont = 'Roboto';
 
 final fontFamily = ValueNotifier<String>('BIZ UDPGothic');
 
@@ -102,8 +107,11 @@ class StatdbApp extends StatelessWidget {
     return AnimatedBuilder(
       animation: Listenable.merge([fontFamily, themeModeKey]),
       builder: (context, _) {
-        final font =
-            fontFamily.value == 'system' ? null : fontFamily.value;
+        final font = kIsWeb
+            ? webFont
+            : fontFamily.value == 'system'
+                ? null
+                : fontFamily.value;
         return MaterialApp.router(
           title: '統計データAPI エクスプローラ - 統計メモ帳',
           theme: ThemeData(
@@ -198,7 +206,7 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('統計データAPI エクスプローラ'),
         actions: [
-          PopupMenuButton<String>(
+          if (!kIsWeb) PopupMenuButton<String>(
             icon: const Icon(Icons.text_fields),
             tooltip: '日本語フォント',
             onSelected: setFont,

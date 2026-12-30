@@ -458,10 +458,10 @@ Git 連携ビルド。定期更新(Phase 3 の e-Stat 系)は cron で
 | K3 | 対話的機能 | 事前生成 JSON で足りないものは **Flutter Web アプリ**として実装可 (第一候補: Statdb。必要に応じて Lg マップ) |
 | K4 | Weather ページ | **本移行のスコープ外(別途対応)**。移植もリダイレクトも本プロジェクトでは行わず、ナビ・フッターからのリンクは現状維持。扱いは別途決める |
 | K5 | データ供給 | **データ処理はすべてローカルの取得層バッチで行う**。Statdb を含む全ページ・全アプリは、ローカルで事前生成した静的スナップショット JSON のみを参照する。Cloudflare 側での処理(Pages Functions プロキシ等)や、クライアントからの e-Stat API 直接呼び出しは**行わない**。appId を使うのはローカルバッチのみ(クライアント露出なし) |
-| K6 | Analytics / AdSense | **変更する**。UA タグ → GA4 (gtag.js) に差し替え。AdSense は現行推奨タグへ更新。測定 ID・クライアント ID・スロットはビルド設定 (`config.json`) で注入し、テンプレートに直書きしない。**自動広告 (Auto ads) は使わない** — ページ遷移毎の全画面インタースティシャル (vignette) が過剰広告・不快なUXの原因になっていたため。手動配置のバナー1枠+レクタングル1枠のみ (`templates/_layout.html` 実装済み)。本番で旧 AdSense アカウントを引き継ぐ際は、アカウント側の自動広告設定を明示的にオフにする。**2026-12-30 から広告は休止** (発注者の決定。外のプログラムを読み込ませないため)。広告枠の代わりに、サイドバーに運営者が作ったアプリ (OfficePress) の紹介を 1 つ置く (文とリンクだけ)。`config.json` の `"adsense": true` で広告に戻る。ads.txt とアカウントは残す |
+| K6 | Analytics / AdSense | **変更する**。UA タグ → GA4 (gtag.js) に差し替え。AdSense は現行推奨タグへ更新。測定 ID・クライアント ID・スロットはビルド設定 (`config.json`) で注入し、テンプレートに直書きしない。**自動広告 (Auto ads) は使わない** — ページ遷移毎の全画面インタースティシャル (vignette) が過剰広告・不快なUXの原因になっていたため。手動配置のバナー1枠+レクタングル1枠のみ (`templates/_layout.html` 実装済み)。本番で旧 AdSense アカウントを引き継ぐ際は、アカウント側の自動広告設定を明示的にオフにする。**2026-12-30 から広告は休止** (発注者の決定。外のプログラムを読み込ませないため)。広告枠の代わりに、サイドバーに運営者が作ったアプリ (OfficePress) の紹介を 1 つ置く (文と自分のサイトの画像とリンクだけ)。`config.json` の `"adsense": true` で広告に戻る。ads.txt とアカウントは残す |
 | K7 | ホスティング先 | **自前のサーバー deb2 の Caddy** (2026-12-28 変更。手順は DEPLOY.md)。当初は Cloudflare Pages (制約と構成は §9.1) |
 | K8 | グラフ描画 | **Python によるビルド時 SVG 生成**(描画層の一部としてローカル処理)。クライアント側チャートライブラリ (Highcharts/ECharts/D3 等) は使わない。詳細は §8.6 |
-| K9 | フォント | **Web フォントは使わない** (2026-07-07 改定。自己ホスト woff2 配信 約9.5MB も廃止)。閲覧側はシステムフォント: 本文 = BIZ UDPGothic (Windows 10 1809+ 標準搭載) → ヒラギノ → Noto、見出し (h2〜h6) = BIZ UDPMincho → 明朝系、表・グラフ SVG = BIZ UDGothic (等幅数字で桁揃え)。モリサワ BIZ UD (SIL OFL 版) の TTF はリポジトリ同梱で、ビルド時の matplotlib レイアウト計算専用。外部フォント配信 (Google Fonts CDN / TypeSquare) も使わない |
+| K9 | フォント | **Web フォントは使わない** (2026-07-07 改定。自己ホスト woff2 配信 約9.5MB も廃止)。閲覧側はシステムフォント: 本文 = BIZ UDPGothic (Windows 10 1809+ 標準搭載) → ヒラギノ → Noto、見出し (h2〜h6) = BIZ UDPMincho → 明朝系、表・グラフ SVG = BIZ UDGothic (等幅数字で桁揃え)。モリサワ BIZ UD (SIL OFL 版) の TTF はリポジトリ同梱で、ビルド時の matplotlib レイアウト計算専用。外部フォント配信 (Google Fonts CDN / TypeSquare) も使わない。**例外: Statdb アプリには BIZ UDPGothic Regular (約4.7MB) を入れて配る** (2026-12-30)。Flutter Web の CanvasKit は閲覧側のフォントを使えず、入れないと Google から Roboto と Noto Sans JP を読むため |
 | K10 | 3D グラフ | **廃止**。`City3d`/`Country3d`/`Prefecture3d` は移植しない。積み上げ縦棒・人口ピラミッドで代替できるため必要性が薄く、保守コストも避ける (§8.6) |
 | K11 | 2020年国勢調査・将来推計の更新 | City/Pref の census に2020年列(実績値)を追加(8→9列)、projection を IPSS「日本の地域別将来推計人口(令和5(2023)年推計)」(2020-2050) に全面差し替え。取得は e-Stat API ではなく **IPSS公式サイトの都道府県別 Excel を1回限りダウンロード**(§13)。旧C#にハードコードされていた e-Stat appId はユーザー判断で今回のみ他用途(統計表検索)に再利用したが、恒久的な組み込みは行っていない。Country(海外)は対象外、旧データ(2015年国勢調査+平成30年推計)のまま |
 | K12 | Country(海外)のデータ更新 | census を **Eurostat `demo_pjangroup`**(1980-2020、appId不要のオープンAPI)に、projection を **Eurostat `proj_23np`(EUROPOP2023、基準シナリオ)**(2025-2050)に全面差し替え。**UKのみEUROPOP2023対象外(EU離脱国)のため英国統計局(ONS)「National population projections: 2024-based」を使用**、その旨をUKページに脚注表示。表示年はUKも含め全国で5年刻み(2025,2030,...,2050)に統一。JPはCountryとしては対象外(旧データのまま)。詳細は §14 |
@@ -827,8 +827,10 @@ data/statdb/              # 整形済みスナップショット (git管理外�
   コピーする (generate.py に組み込む。Flutter ビルド自体は generate.py の
   外で実行し、成果物ディレクトリを引数/規約で渡す — Python 環境に
   Flutter SDK を要求しないため)
-- フォント: 同梱しない — 名前指定のみ (BIZ UDPGothic。無ければ OS 既定に
-  フォールバック。K9 と同方針)。ナビゲーション等の外枠は SPA 内で再現するか、
+- フォント: BIZ UDPGothic Regular をアプリに入れる (2026-12-30。K9)。
+  名前は Roboto にする (この名前の物が無いと CanvasKit が Google へ取りに行く)。
+  足りない文字の取得先 (`fontFallbackBaseUrl`) は `data:,` にして通信させない。
+  Web 版にフォントの選択は無い (閲覧側のフォントを使えないため)。ナビゲーション等の外枠は SPA 内で再現するか、
   トップページのみ静的 HTML でラップするかは実装時に判断
 - ファイル数見積: catalog 1 + list ~600 + latest_tables 数百 +
   Flutter 成果物 ~50 = +1,300 程度。現在 5,767 + 1,300 ≪ 20,000 で問題なし

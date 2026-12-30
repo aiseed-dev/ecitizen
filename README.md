@@ -68,6 +68,6 @@ e-Stat の全統計表カタログ (約24万表) を検索・閲覧して目的�
 - プログラム: **AGPL-3.0-or-later** ([LICENSE](LICENSE))
 - 同梱の加工済みデータ: **CC BY 4.0** (© aiseed.dev。元データの出典明記も必要)
 
-区分の詳細は [NOTICE.md](NOTICE.md)。フォントは同梱しない —
-チャート生成にはビルド環境の BIZ UDゴシックを使う
+区分の詳細は [NOTICE.md](NOTICE.md)。フォントはリポジトリに同梱しない —
+チャート生成と Statdb アプリのビルドには、ビルド環境の BIZ UDゴシックを使う
 (Debian/Ubuntu: `sudo apt install fonts-morisawa-bizud-gothic`)。
