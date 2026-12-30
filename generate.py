@@ -372,7 +372,7 @@ def build_rankings(ctx_common: dict) -> None:
 
     tfr = json.loads((DATA_RANKINGS / "citytfr.json").read_text(encoding="utf-8"))
     html = env.get_template("population/citytfr.html").render(
-        dict(ctx_common, rows=tfr, page_title="市区町村の特殊合計出生率ランキング"))
+        dict(ctx_common, rows=tfr, page_title="市区町村の合計特殊出生率ランキング"))
     write_text("Population/ListOfCitiesByTfr/index.html", html)
 
     # IPSS 令和5年推計 (2020→2050) を使って再計算 (data/rankings/*.json 参照。旧ファイル名の
